@@ -1,0 +1,150 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #111827; /* gray-900 */
+}
+
+/* Strictly Light Theme Only with Inter Font Stack */
+body {
+  background-color: #f9fafb; /* gray-50 */
+  color: #111827; /* gray-900 */
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom scrollbars for tables */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* =========================================================
+   PROFESSIONAL B&W OPTIMIZED PRINT SYSTEM
+   ========================================================= */
+@media print {
+  @page {
+    margin: 12mm 15mm 15mm 15mm;
+    size: auto;
+  }
+
+  /* Force white background, crisp high-contrast black text, and remove screen chrome */
+  *, *::before, *::after {
+    color: #000000 !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+  }
+
+  html, body {
+    background-color: #ffffff !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    font-size: 11pt !important;
+    line-height: 1.4 !important;
+  }
+
+  /* Hide screen-only interactive elements */
+  .no-print,
+  aside,
+  header,
+  nav,
+  button,
+  .print-hide {
+    display: none !important;
+  }
+
+  /* Reset layout containers for print */
+  .lg\:pl-64 {
+    padding-left: 0 !important;
+  }
+  
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* Ensure links are cleanly readable without ugly URL underlines */
+  a {
+    text-decoration: none !important;
+    color: #000000 !important;
+  }
+
+  /* High-contrast crisp border styling for tables and data cards */
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    page-break-inside: auto !important;
+  }
+
+  tr {
+    page-break-inside: avoid !important;
+    page-break-after: auto !important;
+  }
+
+  thead {
+    display: table-header-group !important;
+  }
+
+  th {
+    background-color: #f3f4f6 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color: #000000 !important;
+    font-weight: 700 !important;
+    border-bottom: 2px solid #000000 !important;
+    padding: 6px 8px !important;
+    text-align: left !important;
+  }
+
+  td {
+    border-bottom: 1px solid #d1d5db !important;
+    padding: 6px 8px !important;
+    font-size: 10pt !important;
+  }
+
+  /* Card and Panel borders optimized for B&W */
+  .bg-white, .rounded-md, .border {
+    background: transparent !important;
+    border: 1px solid #9ca3af !important;
+    border-radius: 2px !important;
+  }
+
+  /* Badges optimized for grayscale/B&W printing */
+  .status-badge, [class*="bg-emerald-"], [class*="bg-rose-"], [class*="bg-indigo-"], [class*="bg-amber-"], [class*="bg-gray-"] {
+    background: transparent !important;
+    border: 1px solid #000000 !important;
+    color: #000000 !important;
+    font-weight: 600 !important;
+    padding: 1px 5px !important;
+    border-radius: 2px !important;
+  }
+
+  /* Avoid awkward page break splits */
+  .page-break-avoid, .break-inside-avoid, section, article {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  /* Watermark / Header specifically for physical print output */
+  .print-only {
+    display: block !important;
+  }
+}
+
+/* Hide print-only element on regular screens */
+.print-only {
+  display: none;
+}

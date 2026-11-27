@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  hr_db:
+    image: postgres:16-alpine
+    container_name: hr_db_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER:-hr_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-hr_secure_password_2026}
+      POSTGRES_DB: ${DB_NAME:-hr_db}
+    volumes:
+      - hr_db_data:/var/lib/postgresql/data
+    networks:
+      - hr_network
+    # Postgres port is NEVER published to host for security
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-hr_user} -d ${DB_NAME:-hr_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  hr_api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hr_api_app
+    restart: always
+    depends_on:
+      hr_db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4050
+      DATABASE_URL: postgresql://${DB_USER:-hr_user}:${DB_PASSWORD:-hr_secure_password_2026}@hr_db:5432/${DB_NAME:-hr_db}?schema=public
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      JWT_ACCESS_EXPIRES_IN: ${JWT_ACCESS_EXPIRES_IN:-15m}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+      ALLOWED_ORIGIN: ${ALLOWED_ORIGIN}
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-admin@sunsethr.com}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-AdminPassword123!}
+      INITIAL_ADMIN_NAME: ${INITIAL_ADMIN_NAME:-System Administrator}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
+      ENABLE_UPCOMING_NOTIFICATION_JOB: ${ENABLE_UPCOMING_NOTIFICATION_JOB:-true}
+      ENABLE_UPCOMING_EMAIL: ${ENABLE_UPCOMING_EMAIL:-false}
+    ports:
+      # Publishes ONLY to 127.0.0.1 on the host so reverse proxy (Nginx) can forward to it
+      # You can change APP_PORT in your .env to any free port on your host (e.g. 4050, 5000, 8050)
+      - "127.0.0.1:${APP_PORT:-4050}:4050"
+    networks:
+      - hr_network
+
+volumes:
+  hr_db_data:
+    name: hr_db_data
+
+networks:
+  hr_network:
+    name: hr_network

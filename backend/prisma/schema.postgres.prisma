@@ -1,0 +1,283 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  HR
+  MANAGER
+  VIEWER
+}
+
+enum EmploymentType {
+  PERMANENT
+  PROBATION
+  CONTRACT
+  PART_TIME
+  INTERN
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  RESIGNED
+}
+
+enum SalaryChangeType {
+  JOINING
+  INCREMENT
+  PROMOTION
+  TRANSFER
+  CORRECTION
+}
+
+enum SeparationType {
+  RESIGNATION
+  TERMINATION
+  CONTRACT_END
+  RETIREMENT
+  ABSCONDING
+  DEATH
+  OTHER
+}
+
+enum ClearanceStatus {
+  PENDING
+  IN_PROGRESS
+  DONE
+}
+
+enum ImportType {
+  EMPLOYEES
+  SEPARATIONS
+}
+
+enum ImportStatus {
+  PREVIEW
+  COMMITTED
+  FAILED
+}
+
+model User {
+  id                  String       @id @default(uuid()) @db.Uuid
+  name                String
+  email               String       @unique
+  passwordHash        String
+  role                UserRole
+  departmentId        String?      @db.Uuid
+  isActive            Boolean      @default(true)
+  failedLoginAttempts Int          @default(0)
+  lockedUntil         DateTime?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  department          Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  refreshTokens       RefreshToken[]
+  auditLogs           AuditLog[]
+  createdEmployees    Employee[]   @relation("EmployeeCreator")
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id         String   @id @default(uuid()) @db.Uuid
+  tokenHash  String   @unique
+  userId     String   @db.Uuid
+  revoked    Boolean  @default(false)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model Department {
+  id               String          @id @default(uuid()) @db.Uuid
+  name             String          @unique
+  isActive         Boolean         @default(true)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  users            User[]
+  designations     Designation[]
+  employees        Employee[]
+  salaryHistories  SalaryHistory[]
+
+  @@map("departments")
+}
+
+model Designation {
+  id               String          @id @default(uuid()) @db.Uuid
+  name             String
+  departmentId     String?         @db.Uuid
+  isActive         Boolean         @default(true)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  department       Department?     @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  employees        Employee[]
+  salaryHistories  SalaryHistory[]
+
+  @@unique([name, departmentId])
+  @@map("designations")
+}
+
+model ReasonCategory {
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String       @unique
+  isVoluntary Boolean      @default(true)
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  separations Separation[]
+
+  @@map("reason_categories")
+}
+
+model Employee {
+  id                    String          @id @default(uuid()) @db.Uuid
+  employeeCode          String          @unique
+  fullName              String
+  phone                 String
+  email                 String
+  nid                   String?         @unique
+  address               String?
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  departmentId          String          @db.Uuid
+  designationId         String          @db.Uuid
+  managerId             String?         @db.Uuid
+  grade                 String?
+  employmentType        EmploymentType
+  recruitmentDate       DateTime        @db.Date
+  joiningDate           DateTime        @db.Date
+  probationEndDate      DateTime?       @db.Date
+  confirmationDate      DateTime?       @db.Date
+  contractEndDate       DateTime?       @db.Date
+  currentSalary         Decimal         @db.Decimal(12, 2)
+  bankName              String?
+  bankAccountNo         String?
+  status                EmployeeStatus  @default(ACTIVE)
+  rehireOfId            String?         @db.Uuid
+  createdById           String?         @db.Uuid
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  department            Department      @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  designation           Designation     @relation(fields: [designationId], references: [id], onDelete: Restrict)
+  manager               Employee?       @relation("EmployeeHierarchy", fields: [managerId], references: [id], onDelete: SetNull)
+  directReports         Employee[]      @relation("EmployeeHierarchy")
+  rehireOf              Employee?       @relation("EmployeeRehires", fields: [rehireOfId], references: [id], onDelete: SetNull)
+  rehires               Employee[]      @relation("EmployeeRehires")
+  createdBy             User?           @relation("EmployeeCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  salaryHistories       SalaryHistory[]
+  separation            Separation?
+
+  @@index([departmentId])
+  @@index([status])
+  @@index([joiningDate])
+  @@index([managerId])
+  @@map("employees")
+}
+
+model SalaryHistory {
+  id            String           @id @default(uuid()) @db.Uuid
+  employeeId    String           @db.Uuid
+  effectiveDate DateTime         @db.Date
+  salary        Decimal          @db.Decimal(12, 2)
+  designationId String?          @db.Uuid
+  departmentId  String?          @db.Uuid
+  changeType    SalaryChangeType
+  remarks       String?
+  createdAt     DateTime         @default(now())
+
+  employee      Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  designation   Designation?     @relation(fields: [designationId], references: [id], onDelete: SetNull)
+  department    Department?      @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  @@index([employeeId, effectiveDate])
+  @@map("salary_histories")
+}
+
+model Separation {
+  id                    String          @id @default(uuid()) @db.Uuid
+  employeeId            String          @unique @db.Uuid
+  resignationDate       DateTime        @db.Date
+  lastWorkingDate       DateTime        @db.Date
+  separationType        SeparationType
+  reasonCategoryId      String          @db.Uuid
+  reasonDetail          String?
+  noticeDays            Int
+  serviceDays           Int
+  rehireEligible        Boolean         @default(true)
+  clearanceStatus       ClearanceStatus @default(PENDING)
+  finalSettlementAmount Decimal?        @db.Decimal(12, 2)
+  settlementDate        DateTime?       @db.Date
+  exitInterviewDone     Boolean         @default(false)
+  remarks               String?
+  cancelledAt           DateTime?
+  cancelReason          String?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  employee              Employee        @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  reasonCategory        ReasonCategory  @relation(fields: [reasonCategoryId], references: [id], onDelete: Restrict)
+
+  @@index([resignationDate])
+  @@index([lastWorkingDate])
+  @@index([reasonCategoryId])
+  @@map("separations")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String?  @db.Uuid
+  action     String
+  entity     String
+  entityId   String?
+  beforeJson Json?
+  afterJson  Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model ImportBatch {
+  id           String       @id @default(uuid()) @db.Uuid
+  type         ImportType
+  status       ImportStatus @default(PREVIEW)
+  mode         String?
+  totalRows    Int          @default(0)
+  validRows    Int          @default(0)
+  invalidRows  Int          @default(0)
+  mapping      Json?
+  errors       Json?
+  rawRows      Json?
+  createdById  String?      @db.Uuid
+  createdAt    DateTime     @default(now())
+  committedAt  DateTime?
+
+  @@map("import_batches")
+}
+
+model EmployeeCodeSequence {
+  id         Int      @id @default(1)
+  lastNumber Int      @default(0)
+  updatedAt  DateTime @updatedAt
+
+  @@map("employee_code_sequence")
+}
