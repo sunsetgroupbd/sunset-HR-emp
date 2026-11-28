@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
@@ -82,8 +83,13 @@ export function Sidebar({
           isCollapsed ? 'justify-center' : 'justify-between px-5',
         )}>
           <Link href="/dashboard" className="flex items-center gap-2.5 overflow-hidden">
-            <div className="w-8 h-8 rounded-md bg-indigo-600 shrink-0 flex items-center justify-center text-white font-semibold text-base shadow-xs">
-              S
+            <div className="w-8 h-8 rounded-md bg-white border border-gray-200 shrink-0 flex items-center justify-center p-0.5 shadow-xs overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/sunsetlogo.png"
+                alt="SunsetHR Logo"
+                className="w-full h-full object-contain"
+              />
             </div>
             {!isCollapsed && (
               <div className="min-w-0">

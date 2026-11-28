@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 
 interface PrintHeaderProps {
   title: string;
@@ -20,9 +21,21 @@ export function PrintHeader({ title, subtitle, meta }: PrintHeaderProps) {
   return (
     <div className="print-only mb-6 pb-4 border-b-2 border-black">
       <div className="flex justify-between items-start">
-        <div>
-          <h1 className="text-xl font-bold uppercase tracking-wider text-black">SunsetHR</h1>
-          <p className="text-xs uppercase tracking-wide text-gray-700">Enterprise HR Information System</p>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 shrink-0 relative">
+            <Image
+              src="/sunsetlogo.png"
+              alt="SunsetHR"
+              width={40}
+              height={40}
+              className="w-full h-full object-contain"
+              priority
+            />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold uppercase tracking-wider text-black">SunsetHR</h1>
+            <p className="text-xs uppercase tracking-wide text-gray-700">Enterprise HR Information System</p>
+          </div>
         </div>
         <div className="text-right text-xs text-gray-600">
           <div>Generated: {printDate}</div>

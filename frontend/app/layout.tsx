@@ -7,6 +7,18 @@ import { AppLayout } from '@/components/layout/app-layout';
 export const metadata: Metadata = {
   title: 'SunsetHR - Employee Register',
   description: 'Enterprise HR Employee Register, Salary & Separation Management',
+  manifest: '/site.webmanifest',
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
+      { url: '/sunsetlogo.png', type: 'image/png' },
+    ],
+    shortcut: '/favicon.ico',
+    apple: [
+      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+    ],
+  },
 };
 
 export default function RootLayout({

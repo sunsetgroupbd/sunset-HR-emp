@@ -4,12 +4,12 @@ import type { NextRequest } from 'next/server';
 export default function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Public paths that do not require auth
+  // Public paths that do not require auth (login, static assets, images, icons, manifests)
   if (
     pathname.startsWith('/login') ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api') ||
-    pathname === '/favicon.ico'
+    pathname.match(/\.(png|jpg|jpeg|gif|svg|ico|webp|webmanifest)$/i)
   ) {
     return NextResponse.next();
   }
@@ -27,5 +27,5 @@ export default function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|svg|ico|webp|webmanifest)$).*)'],
 };

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { useAuth } from '@/context/auth-context';
 import { apiFetch, ApiError } from '@/lib/api';
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
@@ -44,8 +45,13 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center p-4 bg-gray-50">
       <div className="w-full max-w-md bg-white rounded-md border border-gray-200 shadow-xs p-6 sm:p-8">
         <div className="text-center mb-6">
-          <div className="w-10 h-10 rounded-md bg-indigo-600 flex items-center justify-center text-white font-semibold text-lg mx-auto shadow-xs">
-            S
+          <div className="w-16 h-16 rounded-xl bg-white border border-gray-200 flex items-center justify-center p-1.5 mx-auto shadow-xs overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/sunsetlogo.png"
+              alt="SunsetHR Logo"
+              className="w-full h-full object-contain"
+            />
           </div>
           <h1 className="mt-3 text-lg font-semibold text-gray-900">
             Sign in to SunsetHR

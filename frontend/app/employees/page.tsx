@@ -53,6 +53,8 @@ export default function EmployeesListPage() {
   const [editFullName, setEditFullName] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [editJoiningDate, setEditJoiningDate] = useState('');
+  const [editContractEndDate, setEditContractEndDate] = useState('');
+  const [editExitDate, setEditExitDate] = useState('');
   const [editDeptId, setEditDeptId] = useState('');
   const [editDesigId, setEditDesigId] = useState('');
   const [editSalary, setEditSalary] = useState('');
@@ -63,6 +65,12 @@ export default function EmployeesListPage() {
     setEditFullName(emp.fullName);
     setEditPhone(emp.phone);
     setEditJoiningDate(emp.joiningDate ? emp.joiningDate.slice(0, 10) : '');
+    setEditContractEndDate(emp.contractEndDate ? emp.contractEndDate.slice(0, 10) : '');
+    setEditExitDate(
+      emp.separation?.lastWorkingDate
+        ? emp.separation.lastWorkingDate.slice(0, 10)
+        : (emp.separation?.resignationDate ? emp.separation.resignationDate.slice(0, 10) : '')
+    );
     setEditDeptId(emp.departmentId || '');
     setEditDesigId(emp.designationId || '');
     setEditSalary(emp.currentSalary || '');
@@ -81,6 +89,8 @@ export default function EmployeesListPage() {
           fullName: editFullName,
           phone: editPhone,
           joiningDate: editJoiningDate || undefined,
+          contractEndDate: editContractEndDate || undefined,
+          exitDate: editExitDate || undefined,
           departmentId: editDeptId || undefined,
           designationId: editDesigId || undefined,
         }),
@@ -346,14 +356,37 @@ export default function EmployeesListPage() {
                           ))}
                         </select>
                       </td>
-                      <td className="py-2.5 px-4 text-gray-600">{emp.employmentType}</td>
                       <td className="py-2 px-3">
+                        <div className="text-gray-700 font-medium text-xs mb-1">{emp.employmentType}</div>
+                        <label className="block text-[10px] text-gray-500 font-medium mb-0.5">Contract End</label>
                         <input
                           type="date"
-                          value={editJoiningDate}
-                          onChange={(e) => setEditJoiningDate(e.target.value)}
-                          className="text-[11px] px-1.5 py-1 border border-gray-300 rounded bg-white"
+                          value={editContractEndDate}
+                          onChange={(e) => setEditContractEndDate(e.target.value)}
+                          className="w-full text-[11px] px-1.5 py-0.5 border border-gray-300 rounded bg-white"
+                          title="Contract End Date"
                         />
+                      </td>
+                      <td className="py-2 px-3 space-y-1">
+                        <div>
+                          <label className="block text-[10px] text-gray-500 font-medium mb-0.5">Join Date</label>
+                          <input
+                            type="date"
+                            value={editJoiningDate}
+                            onChange={(e) => setEditJoiningDate(e.target.value)}
+                            className="w-full text-[11px] px-1.5 py-0.5 border border-gray-300 rounded bg-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] text-rose-600 font-medium mb-0.5">Exit / Separation</label>
+                          <input
+                            type="date"
+                            value={editExitDate}
+                            onChange={(e) => setEditExitDate(e.target.value)}
+                            className="w-full text-[11px] px-1.5 py-0.5 border border-rose-300 rounded bg-rose-50/40 text-rose-900"
+                            title="Exit / Separation Date"
+                          />
+                        </div>
                       </td>
                       {!isRestricted && (
                         <td className="py-2.5 px-4">
@@ -411,9 +444,23 @@ export default function EmployeesListPage() {
                         {emp.department?.name || '—'}
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-gray-600">{emp.employmentType}</td>
                     <td className="py-3 px-4">
-                      <DateText date={emp.joiningDate} />
+                      <div className="text-gray-600 font-medium">{emp.employmentType}</div>
+                      {emp.contractEndDate && (
+                        <div className="text-[11px] text-amber-700 mt-0.5">
+                          End: <DateText date={emp.contractEndDate} />
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-3 px-4">
+                      <div>
+                        <DateText date={emp.joiningDate} />
+                      </div>
+                      {emp.separation?.lastWorkingDate && (
+                        <div className="text-[11px] text-rose-600 mt-0.5 font-medium">
+                          Exit: <DateText date={emp.separation.lastWorkingDate} />
+                        </div>
+                      )}
                     </td>
                     {!isRestricted && (
                       <td className="py-3 px-4">

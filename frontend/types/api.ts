@@ -85,6 +85,13 @@ export interface Employee {
   bankAccountNo?: string; // sensitive
   status: EmployeeStatus;
   rehireOfId?: string;
+  separation?: {
+    id: string;
+    resignationDate?: string;
+    lastWorkingDate?: string;
+    serviceDays?: number;
+    separationType?: string;
+  };
   createdAt: string;
   updatedAt: string;
 }

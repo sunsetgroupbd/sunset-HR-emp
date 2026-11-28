@@ -80,6 +80,10 @@ export class CreateEmployeeDto {
   @IsOptional()
   contractEndDate?: string;
 
+  @IsDateString()
+  @IsOptional()
+  exitDate?: string;
+
   @IsNumberString()
   @IsNotEmpty()
   currentSalary!: string;
@@ -169,6 +173,10 @@ export class UpdateEmployeeDto {
   @IsDateString()
   @IsOptional()
   contractEndDate?: string;
+
+  @IsDateString()
+  @IsOptional()
+  exitDate?: string;
 
   @IsNumberString()
   @IsOptional()

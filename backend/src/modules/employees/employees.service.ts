@@ -12,7 +12,7 @@ import { CreateEmployeeDto, UpdateEmployeeDto } from './dto/employee.dto';
 import { QueryEmployeeDto } from './dto/query-employee.dto';
 import { SalaryChangeDto } from './dto/salary-change.dto';
 import { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
-import { parseDateOnly } from '../../common/utils/date.util';
+import { parseDateOnly, calculateDaysBetween } from '../../common/utils/date.util';
 import { Prisma } from '@prisma/client';
 import { EmployeeStatus } from '../../common/enums';
 
@@ -85,6 +85,15 @@ export class EmployeesService {
         include: {
           department: { select: { id: true, name: true } },
           designation: { select: { id: true, name: true } },
+          separation: {
+            select: {
+              id: true,
+              resignationDate: true,
+              lastWorkingDate: true,
+              serviceDays: true,
+              separationType: true,
+            },
+          },
         },
       }),
     ]);
@@ -242,6 +251,7 @@ export class EmployeesService {
   async update(id: string, dto: UpdateEmployeeDto, user: CurrentUserPayload) {
     const existing = await this.prisma.employee.findUnique({
       where: { id },
+      include: { separation: true },
     });
     if (!existing) {
       throw new NotFoundException(`Employee with id ${id} not found`);
@@ -273,6 +283,16 @@ export class EmployeesService {
       throw new BadRequestException('joiningDate cannot be before recruitmentDate');
     }
 
+    if (dto.exitDate) {
+      const parsedExit = parseDateOnly(dto.exitDate);
+      if (!parsedExit) {
+        throw new BadRequestException('Invalid exitDate format');
+      }
+      if (joiningDate && parsedExit < joiningDate) {
+        throw new BadRequestException('Exit date cannot be before joining date');
+      }
+    }
+
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.employee.update({
         where: { id },
@@ -293,7 +313,7 @@ export class EmployeesService {
           ...(dto.joiningDate !== undefined && { joiningDate: parseDateOnly(dto.joiningDate)! }),
           ...(dto.probationEndDate !== undefined && { probationEndDate: parseDateOnly(dto.probationEndDate) }),
           ...(dto.confirmationDate !== undefined && { confirmationDate: parseDateOnly(dto.confirmationDate) }),
-          ...(dto.contractEndDate !== undefined && { contractEndDate: parseDateOnly(dto.contractEndDate) }),
+          ...(dto.contractEndDate !== undefined && { contractEndDate: dto.contractEndDate ? parseDateOnly(dto.contractEndDate) : null }),
           ...(dto.currentSalary !== undefined && { currentSalary: new Prisma.Decimal(parseFloat(dto.currentSalary).toFixed(2)) }),
           ...(dto.bankName !== undefined && { bankName: dto.bankName }),
           ...(dto.bankAccountNo !== undefined && { bankAccountNo: dto.bankAccountNo }),
@@ -304,19 +324,93 @@ export class EmployeesService {
         },
       });
 
+      // Handle exitDate (Separation Date) update/create
+      if (dto.exitDate !== undefined && dto.exitDate) {
+        const exitDate = parseDateOnly(dto.exitDate)!;
+        const effJoiningDate = joiningDate || existing.joiningDate;
+        const serviceDays = calculateDaysBetween(effJoiningDate, exitDate);
+
+        if (existing.separation) {
+          const existingResDate = existing.separation.resignationDate || exitDate;
+          const resDate = existingResDate > exitDate ? exitDate : existingResDate;
+          const noticeDays = calculateDaysBetween(resDate, exitDate);
+          await tx.separation.update({
+            where: { id: existing.separation.id },
+            data: {
+              lastWorkingDate: exitDate,
+              resignationDate: resDate,
+              serviceDays,
+              noticeDays,
+            },
+          });
+        } else {
+          let defaultCategory = await tx.reasonCategory.findFirst({
+            where: { isActive: true },
+          });
+          if (!defaultCategory) {
+            defaultCategory = await tx.reasonCategory.create({
+              data: {
+                name: 'Resignation',
+                isVoluntary: true,
+                isActive: true,
+              },
+            });
+          }
+
+          await tx.separation.create({
+            data: {
+              employeeId: id,
+              resignationDate: exitDate,
+              lastWorkingDate: exitDate,
+              separationType: 'RESIGNATION',
+              reasonCategoryId: defaultCategory.id,
+              noticeDays: 0,
+              serviceDays,
+              rehireEligible: true,
+              clearanceStatus: 'DONE',
+            },
+          });
+        }
+
+        // Set employee status to RESIGNED
+        await tx.employee.update({
+          where: { id },
+          data: { status: EmployeeStatus.RESIGNED },
+        });
+      }
+
+      const finalResult = (dto.exitDate !== undefined && dto.exitDate)
+        ? await tx.employee.findUnique({
+            where: { id },
+            include: {
+              department: { select: { id: true, name: true } },
+              designation: { select: { id: true, name: true } },
+              separation: {
+                select: {
+                  id: true,
+                  resignationDate: true,
+                  lastWorkingDate: true,
+                  serviceDays: true,
+                  separationType: true,
+                },
+              },
+            },
+          })
+        : updated;
+
       await this.auditService.log(
         {
           userId: user.id,
           action: 'UPDATE',
           entity: 'Employee',
-          entityId: updated.id,
+          entityId: id,
           beforeJson: existing,
-          afterJson: updated,
+          afterJson: finalResult,
         },
         tx,
       );
 
-      return updated;
+      return finalResult;
     });
   }
 

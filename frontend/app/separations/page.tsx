@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api';
 import {
   Separation,
@@ -10,6 +10,7 @@ import {
   ReasonCategory,
   PaginatedResponse,
   SeparationType,
+  ClearanceStatus,
 } from '@/types/api';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -24,18 +25,32 @@ import {
   Download,
   ChevronLeft,
   ChevronRight,
-  UserX,
+  Edit2,
+  Check,
+  X,
 } from 'lucide-react';
 
 export default function SeparationsListPage() {
   const { hasRole, isRestricted } = useAuth();
+  const queryClient = useQueryClient();
 
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(50);
   const [q, setQ] = useState('');
   const [departmentId, setDepartmentId] = useState('');
   const [reasonCategoryId, setReasonCategoryId] = useState('');
   const [separationType, setSeparationType] = useState<SeparationType | ''>('');
+
+  // Super Admin Quick Edit Mode
+  const [isQuickEditMode, setIsQuickEditMode] = useState(false);
+  const [editingRowId, setEditingRowId] = useState<string | null>(null);
+  const [editResignationDate, setEditResignationDate] = useState('');
+  const [editLastWorkingDate, setEditLastWorkingDate] = useState('');
+  const [editSeparationType, setEditSeparationType] = useState<SeparationType>('RESIGNATION');
+  const [editReasonCategoryId, setEditReasonCategoryId] = useState('');
+  const [editClearanceStatus, setEditClearanceStatus] = useState<ClearanceStatus>('PENDING');
+  const [editSettlementAmount, setEditSettlementAmount] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   const { data: departments = [] } = useQuery<Department[]>({
     queryKey: ['departments'],
@@ -69,6 +84,44 @@ export default function SeparationsListPage() {
     window.open(exportUrl, '_blank');
   };
 
+  const startQuickEdit = (sep: Separation) => {
+    setEditingRowId(sep.id);
+    setEditResignationDate(sep.resignationDate ? sep.resignationDate.slice(0, 10) : '');
+    setEditLastWorkingDate(sep.lastWorkingDate ? sep.lastWorkingDate.slice(0, 10) : '');
+    setEditSeparationType((sep.separationType as SeparationType) || 'RESIGNATION');
+    setEditReasonCategoryId(sep.reasonCategoryId || (reasonCategories[0]?.id ?? ''));
+    setEditClearanceStatus(sep.clearanceStatus || 'PENDING');
+    setEditSettlementAmount(sep.finalSettlementAmount ? String(sep.finalSettlementAmount) : '');
+  };
+
+  const cancelQuickEdit = () => {
+    setEditingRowId(null);
+  };
+
+  const saveQuickEdit = async (sepId: string) => {
+    setIsSaving(true);
+    try {
+      await apiFetch(`/separations/${sepId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          resignationDate: editResignationDate || undefined,
+          lastWorkingDate: editLastWorkingDate || undefined,
+          separationType: editSeparationType || undefined,
+          reasonCategoryId: editReasonCategoryId || undefined,
+          clearanceStatus: editClearanceStatus || undefined,
+          finalSettlementAmount: editSettlementAmount !== '' ? editSettlementAmount : undefined,
+        }),
+      });
+
+      queryClient.invalidateQueries({ queryKey: ['separations'] });
+      setEditingRowId(null);
+    } catch (err: any) {
+      alert(err.message || 'Failed to update separation record');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -76,6 +129,24 @@ export default function SeparationsListPage() {
         description="Records of employee exits, notice periods served, and reason analytics."
         actions={
           <div className="flex items-center gap-2">
+            {hasRole('ADMIN') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsQuickEditMode(!isQuickEditMode);
+                  setEditingRowId(null);
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors ${
+                  isQuickEditMode
+                    ? 'bg-amber-500 border-amber-600 text-white hover:bg-amber-600 shadow-xs'
+                    : 'bg-white border-amber-300 text-amber-700 hover:bg-amber-50'
+                }`}
+              >
+                <Edit2 className="w-3.5 h-3.5" />
+                {isQuickEditMode ? 'Exit Quick Edit' : 'Super Admin Quick Edit'}
+              </button>
+            )}
+
             <button
               onClick={handleExport}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-300 text-xs font-medium text-gray-700 bg-white hover:bg-gray-50 transition-colors"
@@ -186,74 +257,189 @@ export default function SeparationsListPage() {
             <tbody className="divide-y divide-gray-100">
               {separations.map((sep, index) => {
                 const slNo = (page - 1) * pageSize + index + 1;
+
+                if (editingRowId === sep.id) {
+                  return (
+                    <tr key={sep.id} className="bg-amber-50/60 transition-colors">
+                      <td className="py-2.5 px-3 text-center font-mono text-gray-400 font-medium">
+                        {slNo}
+                      </td>
+                      <td className="py-2 px-4">
+                        <div className="font-semibold text-gray-900">{sep.employee?.fullName}</div>
+                        <div className="text-[11px] font-mono text-gray-400">
+                          {sep.employee?.employeeCode} • {sep.employee?.department?.name}
+                        </div>
+                      </td>
+                      <td className="py-2 px-3">
+                        <input
+                          type="date"
+                          value={editResignationDate}
+                          onChange={(e) => setEditResignationDate(e.target.value)}
+                          className="w-full text-[11px] px-1.5 py-1 border border-gray-300 rounded bg-white"
+                          title="Resignation Date"
+                        />
+                      </td>
+                      <td className="py-2 px-3">
+                        <input
+                          type="date"
+                          value={editLastWorkingDate}
+                          onChange={(e) => setEditLastWorkingDate(e.target.value)}
+                          className="w-full text-[11px] px-1.5 py-1 border border-rose-300 rounded bg-rose-50/40 text-rose-900 font-medium"
+                          title="Last Working Date / Exit Date"
+                        />
+                      </td>
+                      <td className="py-2.5 px-4 text-gray-500 italic">
+                        Auto
+                      </td>
+                      <td className="py-2.5 px-4 text-gray-500 italic">
+                        Auto
+                      </td>
+                      <td className="py-2 px-3 space-y-1">
+                        <select
+                          value={editSeparationType}
+                          onChange={(e) => setEditSeparationType(e.target.value as any)}
+                          className="w-full text-[11px] px-1.5 py-0.5 border border-gray-300 rounded bg-white font-medium"
+                        >
+                          <option value="RESIGNATION">RESIGNATION</option>
+                          <option value="TERMINATION">TERMINATION</option>
+                          <option value="CONTRACT_END">CONTRACT_END</option>
+                          <option value="RETIREMENT">RETIREMENT</option>
+                          <option value="ABSCONDING">ABSCONDING</option>
+                        </select>
+                        <select
+                          value={editReasonCategoryId}
+                          onChange={(e) => setEditReasonCategoryId(e.target.value)}
+                          className="w-full text-[11px] px-1.5 py-0.5 border border-gray-300 rounded bg-white text-gray-700"
+                        >
+                          {reasonCategories.map((rc) => (
+                            <option key={rc.id} value={rc.id}>{rc.name}</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="py-2 px-3">
+                        <select
+                          value={editClearanceStatus}
+                          onChange={(e) => setEditClearanceStatus(e.target.value as any)}
+                          className="w-full text-[11px] px-1.5 py-0.5 border border-gray-300 rounded bg-white"
+                        >
+                          <option value="PENDING">PENDING</option>
+                          <option value="IN_PROGRESS">IN_PROGRESS</option>
+                          <option value="DONE">DONE</option>
+                        </select>
+                      </td>
+                      {!isRestricted && (
+                        <td className="py-2 px-3">
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={editSettlementAmount}
+                            onChange={(e) => setEditSettlementAmount(e.target.value)}
+                            placeholder="0.00"
+                            className="w-24 text-[11px] px-1.5 py-1 border border-gray-300 rounded bg-white font-mono"
+                          />
+                        </td>
+                      )}
+                      <td className="py-2 px-4 text-right space-x-1 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => saveQuickEdit(sep.id)}
+                          disabled={isSaving}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[11px] font-semibold transition-colors disabled:opacity-50"
+                        >
+                          <Check className="w-3 h-3" />
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          onClick={cancelQuickEdit}
+                          className="inline-flex items-center gap-1 px-2 py-1 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded text-[11px] transition-colors"
+                        >
+                          <X className="w-3 h-3" />
+                          Cancel
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                }
+
                 return (
                   <tr key={sep.id} className="hover:bg-gray-50/75 transition-colors">
                     <td className="py-3 px-3 text-center font-mono text-gray-400 font-medium">
                       {slNo}
                     </td>
                     <td className="py-3 px-4">
-                    <Link
-                      href={`/employees/${sep.employeeId}`}
-                      className="font-medium text-gray-900 hover:text-indigo-600 block"
-                    >
-                      {sep.employee?.fullName}
-                    </Link>
-                    <span className="text-[11px] font-mono text-gray-400">
-                      {sep.employee?.employeeCode} • {sep.employee?.department?.name}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4">
-                    {sep.serviceDays < 0 ? (
-                      <span className="text-gray-400 italic">Not Recorded</span>
-                    ) : (
-                      <DateText date={sep.resignationDate} />
-                    )}
-                  </td>
-                  <td className="py-3 px-4">
-                    {sep.serviceDays < 0 ? (
-                      <span className="text-gray-400 italic">Not Recorded</span>
-                    ) : (
-                      <DateText date={sep.lastWorkingDate} />
-                    )}
-                  </td>
-                  <td className="py-3 px-4 font-semibold text-gray-900">
-                    {sep.noticeDays < 0 ? <span className="text-gray-400 font-normal">—</span> : `${sep.noticeDays} days`}
-                  </td>
-                  <td className="py-3 px-4 font-semibold text-gray-900">
-                    {sep.serviceDays < 0 ? (
-                      <span className="text-gray-400 font-normal">—</span>
-                    ) : (
-                      <div>
-                        <div>{sep.serviceDays} days</div>
-                        <div className="text-[11px] font-normal text-gray-500">
-                          {formatDurationDays(sep.serviceDays)}
-                        </div>
-                      </div>
-                    )}
-                  </td>
-                  <td className="py-3 px-4">
-                    <div className="font-medium text-gray-800">{sep.reasonCategory?.name}</div>
-                    <div className="text-[11px] text-gray-400">{sep.separationType}</div>
-                  </td>
-                  <td className="py-3 px-4">
-                    <StatusBadge status={sep.clearanceStatus} />
-                  </td>
-                  {!isRestricted && (
-                    <td className="py-3 px-4">
-                      <MoneyText amount={sep.finalSettlementAmount} />
+                      <Link
+                        href={`/employees/${sep.employeeId}`}
+                        className="font-medium text-gray-900 hover:text-indigo-600 block"
+                      >
+                        {sep.employee?.fullName}
+                      </Link>
+                      <span className="text-[11px] font-mono text-gray-400">
+                        {sep.employee?.employeeCode} • {sep.employee?.department?.name}
+                      </span>
                     </td>
-                  )}
-                  <td className="py-3 px-4 text-right">
-                    <Link
-                      href={`/employees/${sep.employeeId}`}
-                      className="text-xs font-medium text-indigo-600 hover:text-indigo-800"
-                    >
-                      Profile
-                    </Link>
-                  </td>
-                </tr>
-              );
-            })}
+                    <td className="py-3 px-4">
+                      {sep.serviceDays < 0 ? (
+                        <span className="text-gray-400 italic">Not Recorded</span>
+                      ) : (
+                        <DateText date={sep.resignationDate} />
+                      )}
+                    </td>
+                    <td className="py-3 px-4">
+                      {sep.serviceDays < 0 ? (
+                        <span className="text-gray-400 italic">Not Recorded</span>
+                      ) : (
+                        <DateText date={sep.lastWorkingDate} />
+                      )}
+                    </td>
+                    <td className="py-3 px-4 font-semibold text-gray-900">
+                      {sep.noticeDays < 0 ? <span className="text-gray-400 font-normal">—</span> : `${sep.noticeDays} days`}
+                    </td>
+                    <td className="py-3 px-4 font-semibold text-gray-900">
+                      {sep.serviceDays < 0 ? (
+                        <span className="text-gray-400 font-normal">—</span>
+                      ) : (
+                        <div>
+                          <div>{sep.serviceDays} days</div>
+                          <div className="text-[11px] font-normal text-gray-500">
+                            {formatDurationDays(sep.serviceDays)}
+                          </div>
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="font-medium text-gray-800">{sep.reasonCategory?.name}</div>
+                      <div className="text-[11px] text-gray-400">{sep.separationType}</div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <StatusBadge status={sep.clearanceStatus} />
+                    </td>
+                    {!isRestricted && (
+                      <td className="py-3 px-4">
+                        <MoneyText amount={sep.finalSettlementAmount} />
+                      </td>
+                    )}
+                    <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
+                      {isQuickEditMode && hasRole('ADMIN') && (
+                        <button
+                          type="button"
+                          onClick={() => startQuickEdit(sep)}
+                          className="text-xs font-semibold text-amber-700 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 px-2 py-0.5 rounded border border-amber-200 inline-flex items-center gap-1 mr-1"
+                        >
+                          <Edit2 className="w-3 h-3" />
+                          Quick Edit
+                        </button>
+                      )}
+                      <Link
+                        href={`/employees/${sep.employeeId}`}
+                        className="text-xs font-medium text-indigo-600 hover:text-indigo-800"
+                      >
+                        Profile
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
 
               {separations.length === 0 && !isLoading && (
                 <tr>
@@ -271,16 +457,35 @@ export default function SeparationsListPage() {
 
         {/* Pagination Controls */}
         <div className="p-3 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500 bg-gray-50/50">
-          <div>
-            Showing{' '}
-            <span className="font-semibold text-gray-900">
-              {total > 0 ? (page - 1) * pageSize + 1 : 0}
-            </span>{' '}
-            to{' '}
-            <span className="font-semibold text-gray-900">
-              {Math.min(page * pageSize, total)}
-            </span>{' '}
-            of <span className="font-semibold text-gray-900">{total}</span> records
+          <div className="flex items-center gap-3">
+            <div>
+              Showing{' '}
+              <span className="font-semibold text-gray-900">
+                {total > 0 ? (page - 1) * pageSize + 1 : 0}
+              </span>{' '}
+              to{' '}
+              <span className="font-semibold text-gray-900">
+                {Math.min(page * pageSize, total)}
+              </span>{' '}
+              of <span className="font-semibold text-gray-900">{total}</span> records
+            </div>
+
+            <div className="flex items-center gap-1.5 border-l border-gray-300 pl-3">
+              <label htmlFor="pageSizeSelect" className="text-gray-500">Show:</label>
+              <select
+                id="pageSizeSelect"
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
+                className="bg-white border border-gray-300 rounded px-1.5 py-0.5 text-xs text-gray-700 font-medium focus:outline-none focus:ring-1 focus:ring-indigo-600"
+              >
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+                <option value={10000}>All</option>
+              </select>
+            </div>
           </div>
 
           <div className="flex items-center gap-2">
