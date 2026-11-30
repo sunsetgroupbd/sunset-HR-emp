@@ -47,7 +47,7 @@ function SeparationFormContent() {
   // Fetch active employees for picker
   const { data: employeesRes } = useQuery<{ data: Employee[] }>({
     queryKey: ['employees', 'active-list'],
-    queryFn: () => apiFetch('/employees?status=ACTIVE&pageSize=100'),
+    queryFn: () => apiFetch('/employees?status=ACTIVE&pageSize=10000'),
   });
 
   const activeEmployees = employeesRes?.data || [];

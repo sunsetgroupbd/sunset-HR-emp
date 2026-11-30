@@ -23,11 +23,11 @@ export default function ReportsPage() {
   });
 
   // Query for printable employee roster
-  const { data: employeesData } = useQuery<{ data: Employee[] }>({
+  const { data: employeesData } = useQuery<{ data: Employee[]; meta?: { total: number } }>({
     queryKey: ['report-employees', empDeptId, empStatus],
     queryFn: () => {
       const q = new URLSearchParams({
-        pageSize: '200',
+        pageSize: '10000',
         ...(empDeptId ? { departmentId: empDeptId } : {}),
         ...(empStatus ? { status: empStatus } : {}),
       }).toString();
@@ -37,9 +37,9 @@ export default function ReportsPage() {
   });
 
   // Query for printable separations report
-  const { data: separationsData } = useQuery<{ data: Separation[] }>({
+  const { data: separationsData } = useQuery<{ data: Separation[]; meta?: { total: number } }>({
     queryKey: ['report-separations'],
-    queryFn: () => apiFetch('/separations?pageSize=100'),
+    queryFn: () => apiFetch('/separations?pageSize=10000'),
     enabled: activeReportTab === 'separations',
   });
 
@@ -311,7 +311,7 @@ export default function ReportsPage() {
 
           <div className="flex justify-between items-center no-print bg-gray-100 p-3 rounded-md text-xs">
             <span className="text-gray-700 font-medium">
-              Showing {employeesData?.data?.length || 0} employees. Click Print to preview or print in high-contrast black & white.
+              Showing all {employeesData?.data?.length || 0} employees. Click Print to preview or print in high-contrast black & white.
             </span>
             <button
               onClick={handlePrint}
@@ -372,7 +372,7 @@ export default function ReportsPage() {
 
           <div className="flex justify-between items-center no-print bg-gray-100 p-3 rounded-md text-xs">
             <span className="text-gray-700 font-medium">
-              Showing {separationsData?.data?.length || 0} separations.
+              Showing all {separationsData?.data?.length || 0} separations. Click Print to preview or print in high-contrast black & white.
             </span>
             <button
               onClick={handlePrint}
