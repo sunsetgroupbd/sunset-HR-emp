@@ -26,6 +26,7 @@ interface DashboardChartsProps {
   departmentData?: DashboardDepartment[];
   reasonData?: DashboardReason[];
   tenureData?: DashboardTenure[];
+  isAllYears?: boolean;
 }
 
 export function DashboardCharts({
@@ -33,13 +34,14 @@ export function DashboardCharts({
   departmentData = [],
   reasonData = [],
   tenureData = [],
+  isAllYears = false,
 }: DashboardChartsProps) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* Monthly Turnover Chart */}
       <div className="bg-white rounded-md border border-gray-200 p-5">
         <h3 className="text-sm font-semibold text-gray-900 mb-4">
-          Monthly Recruitment vs Separations
+          {isAllYears ? 'Yearly Recruitment vs Separations' : 'Monthly Recruitment vs Separations'}
         </h3>
         <div className="h-64 w-full">
           {monthlyData.length > 0 ? (

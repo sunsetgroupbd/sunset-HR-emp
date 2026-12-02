@@ -33,7 +33,7 @@ import {
 
 export default function DashboardPage() {
   const currentYear = new Date().getFullYear();
-  const [year, setYear] = useState<number>(currentYear);
+  const [year, setYear] = useState<number | undefined>(currentYear);
   const [month, setMonth] = useState<number | undefined>(undefined);
   const [departmentId, setDepartmentId] = useState<string>('');
 
@@ -93,10 +93,15 @@ export default function DashboardPage() {
           <div className="flex items-center gap-2 flex-wrap">
             {/* Year Selector */}
             <select
-              value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
+              value={year ?? ''}
+              onChange={(e) => {
+                const val = e.target.value;
+                setYear(val ? Number(val) : undefined);
+                if (!val) setMonth(undefined);
+              }}
               className="text-xs bg-white border border-gray-300 rounded-md px-2.5 py-1.5 text-gray-700 focus:outline-none focus:ring-1 focus:ring-indigo-600"
             >
+              <option value="">All Years</option>
               {[currentYear, currentYear - 1, currentYear - 2].map((y) => (
                 <option key={y} value={y}>
                   Year {y}
@@ -107,8 +112,9 @@ export default function DashboardPage() {
             {/* Month Selector */}
             <select
               value={month || ''}
+              disabled={!year}
               onChange={(e) => setMonth(e.target.value ? Number(e.target.value) : undefined)}
-              className="text-xs bg-white border border-gray-300 rounded-md px-2.5 py-1.5 text-gray-700 focus:outline-none focus:ring-1 focus:ring-indigo-600"
+              className="text-xs bg-white border border-gray-300 rounded-md px-2.5 py-1.5 text-gray-700 focus:outline-none focus:ring-1 focus:ring-indigo-600 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed"
             >
               <option value="">All Months</option>
               {Array.from({ length: 12 }, (_, i) => (
@@ -161,7 +167,7 @@ export default function DashboardPage() {
           label="Attrition Rate"
           value={loadingSummary ? '—' : summary?.attritionRate ?? '0.00%'}
           icon={<TrendingDown className="w-4 h-4 text-amber-500" />}
-          subtext="Avg. headcount formula"
+          subtext={year ? 'Avg. headcount formula' : 'Cumulative (Resigned / Ever Hired)'}
         />
         {/* Sensitive Field: Only displayed if backend returned it (omitted for MANAGER/VIEWER) */}
         {summary?.monthlyPayroll !== undefined && (
@@ -180,6 +186,7 @@ export default function DashboardPage() {
         departmentData={departmentData}
         reasonData={reasonData}
         tenureData={tenureData}
+        isAllYears={!year}
       />
 
       {/* Upcoming Probation & Contract Expirations */}

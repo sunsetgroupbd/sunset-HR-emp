@@ -86,7 +86,7 @@ export function Sidebar({
             <div className="w-8 h-8 rounded-md bg-white border border-gray-200 shrink-0 flex items-center justify-center p-0.5 shadow-xs overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/sunsetlogo.png"
+                src="/logo.png"
                 alt="SunsetHR Logo"
                 className="w-full h-full object-contain"
               />

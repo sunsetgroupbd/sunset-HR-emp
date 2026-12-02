@@ -19,20 +19,21 @@ export class DashboardService {
       departmentId = user.departmentId;
     }
 
-    const now = new Date();
-    const year = query.year || now.getUTCFullYear();
-    const month = query.month; // 1 to 12 or undefined
+    const year = query.year;
+    const month = year ? query.month : undefined; // 1 to 12 or undefined
 
-    let startDate: Date;
-    let endDate: Date;
+    let startDate: Date | undefined;
+    let endDate: Date | undefined;
 
-    if (month) {
-      startDate = new Date(Date.UTC(year, month - 1, 1));
-      const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
-      endDate = new Date(Date.UTC(year, month - 1, lastDay, 23, 59, 59));
-    } else {
-      startDate = new Date(Date.UTC(year, 0, 1));
-      endDate = new Date(Date.UTC(year, 11, 31, 23, 59, 59));
+    if (year) {
+      if (month) {
+        startDate = new Date(Date.UTC(year, month - 1, 1));
+        const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+        endDate = new Date(Date.UTC(year, month - 1, lastDay, 23, 59, 59));
+      } else {
+        startDate = new Date(Date.UTC(year, 0, 1));
+        endDate = new Date(Date.UTC(year, 11, 31, 23, 59, 59));
+      }
     }
 
     return { departmentId, year, month, startDate, endDate };
@@ -72,20 +73,28 @@ export class DashboardService {
     const hiredInPeriod = await this.prisma.employee.count({
       where: {
         ...baseWhere,
-        joiningDate: {
-          gte: startDate,
-          lte: endDate,
-        },
+        ...(startDate && endDate
+          ? {
+              joiningDate: {
+                gte: startDate,
+                lte: endDate,
+              },
+            }
+          : {}),
       },
     });
 
     // 4. Resigned in period
     const separationWhere: Prisma.SeparationWhereInput = {
       cancelledAt: null,
-      resignationDate: {
-        gte: startDate,
-        lte: endDate,
-      },
+      ...(startDate && endDate
+        ? {
+            resignationDate: {
+              gte: startDate,
+              lte: endDate,
+            },
+          }
+        : {}),
       ...(departmentId ? { employee: { departmentId } } : {}),
     };
     const resignedInPeriod = await this.prisma.separation.count({
@@ -93,40 +102,46 @@ export class DashboardService {
     });
 
     // 5. Attrition Rate formula:
-    // Opening headcount: joined before startDate, and (still active or resigned after startDate)
-    const openingSeparationCount = await this.prisma.separation.count({
-      where: {
-        cancelledAt: null,
-        resignationDate: { lt: startDate },
-        ...(departmentId ? { employee: { departmentId } } : {}),
-      },
-    });
-    const joinedBeforeStart = await this.prisma.employee.count({
-      where: {
-        ...baseWhere,
-        joiningDate: { lt: startDate },
-      },
-    });
-    const openingHeadcount = Math.max(0, joinedBeforeStart - openingSeparationCount);
+    let attritionNum = 0;
+    if (startDate && endDate) {
+      // Opening headcount: joined before startDate, and (still active or resigned after startDate)
+      const openingSeparationCount = await this.prisma.separation.count({
+        where: {
+          cancelledAt: null,
+          resignationDate: { lt: startDate },
+          ...(departmentId ? { employee: { departmentId } } : {}),
+        },
+      });
+      const joinedBeforeStart = await this.prisma.employee.count({
+        where: {
+          ...baseWhere,
+          joiningDate: { lt: startDate },
+        },
+      });
+      const openingHeadcount = Math.max(0, joinedBeforeStart - openingSeparationCount);
 
-    // Closing headcount: joined <= endDate, and (still active or resigned > endDate)
-    const closingSeparationCount = await this.prisma.separation.count({
-      where: {
-        cancelledAt: null,
-        resignationDate: { lte: endDate },
-        ...(departmentId ? { employee: { departmentId } } : {}),
-      },
-    });
-    const joinedBeforeEnd = await this.prisma.employee.count({
-      where: {
-        ...baseWhere,
-        joiningDate: { lte: endDate },
-      },
-    });
-    const closingHeadcount = Math.max(0, joinedBeforeEnd - closingSeparationCount);
+      // Closing headcount: joined <= endDate, and (still active or resigned > endDate)
+      const closingSeparationCount = await this.prisma.separation.count({
+        where: {
+          cancelledAt: null,
+          resignationDate: { lte: endDate },
+          ...(departmentId ? { employee: { departmentId } } : {}),
+        },
+      });
+      const joinedBeforeEnd = await this.prisma.employee.count({
+        where: {
+          ...baseWhere,
+          joiningDate: { lte: endDate },
+        },
+      });
+      const closingHeadcount = Math.max(0, joinedBeforeEnd - closingSeparationCount);
 
-    const avgHeadcount = (openingHeadcount + closingHeadcount) / 2;
-    const attritionNum = avgHeadcount > 0 ? (resignedInPeriod / avgHeadcount) * 100 : 0;
+      const avgHeadcount = (openingHeadcount + closingHeadcount) / 2;
+      attritionNum = avgHeadcount > 0 ? (resignedInPeriod / avgHeadcount) * 100 : 0;
+    } else {
+      // Cumulative attrition across all years
+      attritionNum = totalEverHired > 0 ? (resignedInPeriod / totalEverHired) * 100 : 0;
+    }
     const attritionRate = `${attritionNum.toFixed(2)}%`;
 
     return {
@@ -141,6 +156,46 @@ export class DashboardService {
 
   async getMonthly(query: DashboardQueryDto, user: CurrentUserPayload) {
     const { departmentId, year } = this.resolveFilters(query, user);
+
+    if (!year) {
+      // All Years: aggregate hired & resigned by year
+      const [employees, separations] = await Promise.all([
+        this.prisma.employee.findMany({
+          where: departmentId ? { departmentId } : {},
+          select: { joiningDate: true },
+        }),
+        this.prisma.separation.findMany({
+          where: {
+            cancelledAt: null,
+            ...(departmentId ? { employee: { departmentId } } : {}),
+          },
+          select: { resignationDate: true },
+        }),
+      ]);
+
+      const yearMap = new Map<number, { hired: number; resigned: number }>();
+      for (const emp of employees) {
+        const y = emp.joiningDate.getUTCFullYear();
+        const entry = yearMap.get(y) || { hired: 0, resigned: 0 };
+        entry.hired += 1;
+        yearMap.set(y, entry);
+      }
+      for (const sep of separations) {
+        if (!sep.resignationDate) continue;
+        const y = sep.resignationDate.getUTCFullYear();
+        const entry = yearMap.get(y) || { hired: 0, resigned: 0 };
+        entry.resigned += 1;
+        yearMap.set(y, entry);
+      }
+
+      return Array.from(yearMap.entries())
+        .sort(([a], [b]) => a - b)
+        .map(([y, counts]) => ({
+          month: String(y),
+          hired: counts.hired,
+          resigned: counts.resigned,
+        }));
+    }
 
     const results: Array<{ month: string; hired: number; resigned: number }> = [];
 
@@ -190,12 +245,15 @@ export class DashboardService {
             where: { departmentId: dept.id, status: EmployeeStatus.ACTIVE },
           }),
           this.prisma.employee.count({
-            where: { departmentId: dept.id, joiningDate: { gte: startDate, lte: endDate } },
+            where: {
+              departmentId: dept.id,
+              ...(startDate && endDate ? { joiningDate: { gte: startDate, lte: endDate } } : {}),
+            },
           }),
           this.prisma.separation.count({
             where: {
               cancelledAt: null,
-              resignationDate: { gte: startDate, lte: endDate },
+              ...(startDate && endDate ? { resignationDate: { gte: startDate, lte: endDate } } : {}),
               employee: { departmentId: dept.id },
             },
           }),
@@ -231,7 +289,7 @@ export class DashboardService {
           where: {
             cancelledAt: null,
             reasonCategoryId: cat.id,
-            resignationDate: { gte: startDate, lte: endDate },
+            ...(startDate && endDate ? { resignationDate: { gte: startDate, lte: endDate } } : {}),
             ...(departmentId ? { employee: { departmentId } } : {}),
           },
         });
@@ -262,7 +320,7 @@ export class DashboardService {
         const resigned = await this.prisma.separation.count({
           where: {
             cancelledAt: null,
-            resignationDate: { gte: startDate, lte: endDate },
+            ...(startDate && endDate ? { resignationDate: { gte: startDate, lte: endDate } } : {}),
             employee: { designationId: desig.id },
           },
         });

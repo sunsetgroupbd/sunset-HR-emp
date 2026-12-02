@@ -48,7 +48,7 @@ export default function LoginPage() {
           <div className="w-16 h-16 rounded-xl bg-white border border-gray-200 flex items-center justify-center p-1.5 mx-auto shadow-xs overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/sunsetlogo.png"
+              src="/logo.png"
               alt="SunsetHR Logo"
               className="w-full h-full object-contain"
             />

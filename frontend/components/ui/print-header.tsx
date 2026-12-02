@@ -24,7 +24,7 @@ export function PrintHeader({ title, subtitle, meta }: PrintHeaderProps) {
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 shrink-0 relative">
             <Image
-              src="/sunsetlogo.png"
+              src="/logo.png"
               alt="SunsetHR"
               width={40}
               height={40}
