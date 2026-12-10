@@ -79,7 +79,7 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@sunsethr.com"
+                placeholder="you@sunsetgroupbd.com"
                 className="w-full pl-9 pr-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 focus:border-indigo-600 bg-white"
               />
             </div>
@@ -117,13 +117,6 @@ export default function LoginPage() {
             {isLoading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
-
-        <div className="mt-6 pt-4 border-t border-gray-100 text-center">
-          <p className="text-xs text-gray-400">
-            Default Admin: <span className="font-mono text-gray-600">admin@sunsethr.com</span> /{' '}
-            <span className="font-mono text-gray-600">AdminPassword123!</span>
-          </p>
-        </div>
       </div>
     </div>
   );
