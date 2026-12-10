@@ -8,9 +8,9 @@ set -e
 BACKUP_DIR="/var/backups/sunsethr"
 TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
 BACKUP_FILE="${BACKUP_DIR}/hr_db_backup_${TIMESTAMP}.sql.gz"
-CONTAINER_NAME="hr_db_postgres"
-DB_USER="hr_user"
-DB_NAME="hr_db"
+CONTAINER_NAME="sunsethr_db"
+DB_USER="sunsethr_user"
+DB_NAME="sunsethr_db"
 
 mkdir -p "${BACKUP_DIR}"
 

@@ -14,7 +14,8 @@ RUN npm ci
 
 COPY . .
 
-RUN npx prisma generate
+# Generate the client from the PostgreSQL schema (prisma/schema.prisma is SQLite for local dev)
+RUN npx prisma generate --schema prisma/schema.postgres.prisma
 RUN npm run build
 RUN npm prune --production
 

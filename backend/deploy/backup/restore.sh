@@ -12,9 +12,9 @@ if [ -z "$1" ]; then
 fi
 
 BACKUP_FILE="$1"
-CONTAINER_NAME="hr_db_postgres"
-DB_USER="hr_user"
-DB_NAME="hr_db"
+CONTAINER_NAME="sunsethr_db"
+DB_USER="sunsethr_user"
+DB_NAME="sunsethr_db"
 
 if [ ! -f "${BACKUP_FILE}" ]; then
     echo "Error: Backup file ${BACKUP_FILE} not found."

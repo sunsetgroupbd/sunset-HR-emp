@@ -1,0 +1,17 @@
+node_modules
+dist
+coverage
+*.log
+
+# Never bake local secrets or the dev SQLite DB into the image
+.env
+.env.*
+!.env.example
+prisma/dev.db
+prisma/dev.db-journal
+
+.git
+.gitignore
+Dockerfile
+docker-compose.yml
+README.md
