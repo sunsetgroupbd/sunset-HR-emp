@@ -8,4 +8,4 @@ echo "Running seed script..."
 node dist/prisma/seed.js || echo "Seed executed or skipped"
 
 echo "Starting SunsetHR API on port ${PORT:-4050}..."
-exec node dist/main.js
+exec node dist/src/main.js
