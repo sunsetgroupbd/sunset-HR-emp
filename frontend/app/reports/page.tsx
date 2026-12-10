@@ -12,10 +12,51 @@ import { formatDurationDays } from '@/lib/utils';
 
 export default function ReportsPage() {
   const currentYear = new Date().getFullYear();
+  const yearOptions = Array.from({ length: 6 }, (_, i) => currentYear - i);
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  // Employee Register Filters
   const [empDeptId, setEmpDeptId] = useState('');
   const [empStatus, setEmpStatus] = useState('');
+  const [empPeriodMode, setEmpPeriodMode] = useState<'all' | 'year_month' | 'custom'>('all');
+  const [empYear, setEmpYear] = useState<number>(currentYear);
+  const [empMonth, setEmpMonth] = useState<number | ''>('');
+  const [empFromDate, setEmpFromDate] = useState('');
+  const [empToDate, setEmpToDate] = useState('');
+
+  // Separations Report Filters
+  const [sepDeptId, setSepDeptId] = useState('');
+  const [sepType, setSepType] = useState('');
+  const [sepPeriodMode, setSepPeriodMode] = useState<'all' | 'year_month' | 'custom'>('all');
+  const [sepYear, setSepYear] = useState<number>(currentYear);
+  const [sepMonth, setSepMonth] = useState<number | ''>('');
+  const [sepFromDate, setSepFromDate] = useState('');
+  const [sepToDate, setSepToDate] = useState('');
+
+  // Headcount Report Filters
   const [headcountYear, setHeadcountYear] = useState(currentYear);
+  const [headcountMonth, setHeadcountMonth] = useState<number | ''>('');
+
   const [activeReportTab, setActiveReportTab] = useState<'downloads' | 'employees' | 'separations' | 'headcount'>('downloads');
+
+  const formatPeriodLabel = (
+    mode: 'all' | 'year_month' | 'custom',
+    year: number,
+    month: number | '',
+    fromDate: string,
+    toDate: string,
+  ) => {
+    if (mode === 'year_month') {
+      return month ? `${monthNames[month - 1]} ${year}` : `Year ${year}`;
+    }
+    if (mode === 'custom') {
+      if (fromDate && toDate) return `${fromDate} to ${toDate}`;
+      if (fromDate) return `From ${fromDate}`;
+      if (toDate) return `Until ${toDate}`;
+      return 'Custom Range';
+    }
+    return 'All Time';
+  };
 
   const { data: departments = [] } = useQuery<Department[]>({
     queryKey: ['departments'],
@@ -23,13 +64,25 @@ export default function ReportsPage() {
   });
 
   // Query for printable employee roster
-  const { data: employeesData } = useQuery<{ data: Employee[]; meta?: { total: number } }>({
-    queryKey: ['report-employees', empDeptId, empStatus],
+  const { data: employeesData, isLoading: loadingEmployees } = useQuery<{ data: Employee[]; meta?: { total: number } }>({
+    queryKey: ['report-employees', empDeptId, empStatus, empPeriodMode, empYear, empMonth, empFromDate, empToDate],
     queryFn: () => {
       const q = new URLSearchParams({
         pageSize: '10000',
         ...(empDeptId ? { departmentId: empDeptId } : {}),
         ...(empStatus ? { status: empStatus } : {}),
+        ...(empPeriodMode === 'year_month'
+          ? {
+              joiningYear: String(empYear),
+              ...(empMonth ? { joiningMonth: String(empMonth) } : {}),
+            }
+          : {}),
+        ...(empPeriodMode === 'custom'
+          ? {
+              ...(empFromDate ? { fromDate: empFromDate } : {}),
+              ...(empToDate ? { toDate: empToDate } : {}),
+            }
+          : {}),
       }).toString();
       return apiFetch(`/employees?${q}`);
     },
@@ -37,9 +90,28 @@ export default function ReportsPage() {
   });
 
   // Query for printable separations report
-  const { data: separationsData } = useQuery<{ data: Separation[]; meta?: { total: number } }>({
-    queryKey: ['report-separations'],
-    queryFn: () => apiFetch('/separations?pageSize=10000'),
+  const { data: separationsData, isLoading: loadingSeparations } = useQuery<{ data: Separation[]; meta?: { total: number } }>({
+    queryKey: ['report-separations', sepDeptId, sepType, sepPeriodMode, sepYear, sepMonth, sepFromDate, sepToDate],
+    queryFn: () => {
+      const q = new URLSearchParams({
+        pageSize: '10000',
+        ...(sepDeptId ? { departmentId: sepDeptId } : {}),
+        ...(sepType ? { separationType: sepType } : {}),
+        ...(sepPeriodMode === 'year_month'
+          ? {
+              year: String(sepYear),
+              ...(sepMonth ? { month: String(sepMonth) } : {}),
+            }
+          : {}),
+        ...(sepPeriodMode === 'custom'
+          ? {
+              ...(sepFromDate ? { fromDate: sepFromDate } : {}),
+              ...(sepToDate ? { toDate: sepToDate } : {}),
+            }
+          : {}),
+      }).toString();
+      return apiFetch(`/separations?${q}`);
+    },
     enabled: activeReportTab === 'separations',
   });
 
@@ -306,19 +378,136 @@ export default function ReportsPage() {
               { label: 'Total Records', value: employeesData?.data?.length || 0 },
               { label: 'Department', value: empDeptId ? departments.find(d => d.id === empDeptId)?.name || 'Filtered' : 'All Departments' },
               { label: 'Status Filter', value: empStatus || 'All' },
+              { label: 'Joined Period', value: formatPeriodLabel(empPeriodMode, empYear, empMonth, empFromDate, empToDate) },
             ]}
           />
 
-          <div className="flex justify-between items-center no-print bg-gray-100 p-3 rounded-md text-xs">
-            <span className="text-gray-700 font-medium">
-              Showing all {employeesData?.data?.length || 0} employees. Click Print to preview or print in high-contrast black & white.
-            </span>
-            <button
-              onClick={handlePrint}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-black text-white font-semibold"
-            >
-              <Printer className="w-3.5 h-3.5" /> Print Report
-            </button>
+          <div className="no-print bg-white border border-gray-200 rounded-md p-3 space-y-3 text-xs">
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <label className="block text-gray-600 mb-1 font-medium">Department</label>
+                <select
+                  value={empDeptId}
+                  onChange={(e) => setEmpDeptId(e.target.value)}
+                  className="px-2.5 py-1.5 rounded border border-gray-300 bg-white"
+                >
+                  <option value="">All Departments</option>
+                  {departments.map((d) => (
+                    <option key={d.id} value={d.id}>{d.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-gray-600 mb-1 font-medium">Status</label>
+                <select
+                  value={empStatus}
+                  onChange={(e) => setEmpStatus(e.target.value)}
+                  className="px-2.5 py-1.5 rounded border border-gray-300 bg-white"
+                >
+                  <option value="">All Statuses</option>
+                  <option value="ACTIVE">ACTIVE</option>
+                  <option value="RESIGNED">RESIGNED</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-gray-600 mb-1 font-medium">Joined Date Filter</label>
+                <select
+                  value={empPeriodMode}
+                  onChange={(e) => setEmpPeriodMode(e.target.value as 'all' | 'year_month' | 'custom')}
+                  className="px-2.5 py-1.5 rounded border border-gray-300 bg-white font-medium"
+                >
+                  <option value="all">All Time</option>
+                  <option value="year_month">Year / Month Wise</option>
+                  <option value="custom">Custom Date Range</option>
+                </select>
+              </div>
+
+              {empPeriodMode === 'year_month' && (
+                <>
+                  <div>
+                    <label className="block text-gray-600 mb-1 font-medium">Year</label>
+                    <select
+                      value={empYear}
+                      onChange={(e) => setEmpYear(Number(e.target.value))}
+                      className="px-2.5 py-1.5 rounded border border-gray-300 bg-white"
+                    >
+                      {yearOptions.map((y) => (
+                        <option key={y} value={y}>{y}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-gray-600 mb-1 font-medium">Month</label>
+                    <select
+                      value={empMonth}
+                      onChange={(e) => setEmpMonth(e.target.value ? Number(e.target.value) : '')}
+                      className="px-2.5 py-1.5 rounded border border-gray-300 bg-white"
+                    >
+                      <option value="">All Months</option>
+                      {monthNames.map((m, idx) => (
+                        <option key={m} value={idx + 1}>{m}</option>
+                      ))}
+                    </select>
+                  </div>
+                </>
+              )}
+
+              {empPeriodMode === 'custom' && (
+                <>
+                  <div>
+                    <label className="block text-gray-600 mb-1 font-medium">From Date</label>
+                    <input
+                      type="date"
+                      value={empFromDate}
+                      onChange={(e) => setEmpFromDate(e.target.value)}
+                      className="px-2.5 py-1 rounded border border-gray-300 bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-gray-600 mb-1 font-medium">To Date</label>
+                    <input
+                      type="date"
+                      value={empToDate}
+                      onChange={(e) => setEmpToDate(e.target.value)}
+                      className="px-2.5 py-1 rounded border border-gray-300 bg-white"
+                    />
+                  </div>
+                </>
+              )}
+
+              {(empDeptId || empStatus || empPeriodMode !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmpDeptId('');
+                    setEmpStatus('');
+                    setEmpPeriodMode('all');
+                    setEmpMonth('');
+                    setEmpFromDate('');
+                    setEmpToDate('');
+                  }}
+                  className="px-2.5 py-1.5 rounded border border-gray-300 text-gray-600 hover:bg-gray-50"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+
+            <div className="flex justify-between items-center bg-gray-100 p-2.5 rounded-md">
+              <span className="text-gray-700 font-medium">
+                {loadingEmployees
+                  ? 'Loading employees...'
+                  : `Showing ${employeesData?.data?.length || 0} employees. Click Print to preview or print in high-contrast black & white.`}
+              </span>
+              <button
+                onClick={handlePrint}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-black text-white font-semibold"
+              >
+                <Printer className="w-3.5 h-3.5" /> Print Report
+              </button>
+            </div>
           </div>
 
           <div className="overflow-x-auto bg-white rounded-md border border-gray-200">
@@ -366,20 +555,143 @@ export default function ReportsPage() {
             subtitle="Historical Record of Employee Exits, Notice Calculations & Service Lengths"
             meta={[
               { label: 'Total Records', value: separationsData?.data?.length || 0 },
-              { label: 'Classification', value: 'Exits & Attrition' },
+              { label: 'Department', value: sepDeptId ? departments.find(d => d.id === sepDeptId)?.name || 'Filtered' : 'All Departments' },
+              { label: 'Exit Type', value: sepType || 'All Types' },
+              { label: 'Period', value: formatPeriodLabel(sepPeriodMode, sepYear, sepMonth, sepFromDate, sepToDate) },
             ]}
           />
 
-          <div className="flex justify-between items-center no-print bg-gray-100 p-3 rounded-md text-xs">
-            <span className="text-gray-700 font-medium">
-              Showing all {separationsData?.data?.length || 0} separations. Click Print to preview or print in high-contrast black & white.
-            </span>
-            <button
-              onClick={handlePrint}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-black text-white font-semibold"
-            >
-              <Printer className="w-3.5 h-3.5" /> Print Report
-            </button>
+          <div className="no-print bg-white border border-gray-200 rounded-md p-3 space-y-3 text-xs">
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <label className="block text-gray-600 mb-1 font-medium">Department</label>
+                <select
+                  value={sepDeptId}
+                  onChange={(e) => setSepDeptId(e.target.value)}
+                  className="px-2.5 py-1.5 rounded border border-gray-300 bg-white"
+                >
+                  <option value="">All Departments</option>
+                  {departments.map((d) => (
+                    <option key={d.id} value={d.id}>{d.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-gray-600 mb-1 font-medium">Exit Type</label>
+                <select
+                  value={sepType}
+                  onChange={(e) => setSepType(e.target.value)}
+                  className="px-2.5 py-1.5 rounded border border-gray-300 bg-white"
+                >
+                  <option value="">All Types</option>
+                  <option value="RESIGNATION">RESIGNATION</option>
+                  <option value="TERMINATION">TERMINATION</option>
+                  <option value="CONTRACT_END">CONTRACT_END</option>
+                  <option value="RETIREMENT">RETIREMENT</option>
+                  <option value="ABSCONDING">ABSCONDING</option>
+                  <option value="DEATH">DEATH</option>
+                  <option value="OTHER">OTHER</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-gray-600 mb-1 font-medium">Separation Date Filter</label>
+                <select
+                  value={sepPeriodMode}
+                  onChange={(e) => setSepPeriodMode(e.target.value as 'all' | 'year_month' | 'custom')}
+                  className="px-2.5 py-1.5 rounded border border-gray-300 bg-white font-medium"
+                >
+                  <option value="all">All Time</option>
+                  <option value="year_month">Year / Month Wise</option>
+                  <option value="custom">Custom Date Range</option>
+                </select>
+              </div>
+
+              {sepPeriodMode === 'year_month' && (
+                <>
+                  <div>
+                    <label className="block text-gray-600 mb-1 font-medium">Year</label>
+                    <select
+                      value={sepYear}
+                      onChange={(e) => setSepYear(Number(e.target.value))}
+                      className="px-2.5 py-1.5 rounded border border-gray-300 bg-white"
+                    >
+                      {yearOptions.map((y) => (
+                        <option key={y} value={y}>{y}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-gray-600 mb-1 font-medium">Month</label>
+                    <select
+                      value={sepMonth}
+                      onChange={(e) => setSepMonth(e.target.value ? Number(e.target.value) : '')}
+                      className="px-2.5 py-1.5 rounded border border-gray-300 bg-white"
+                    >
+                      <option value="">All Months</option>
+                      {monthNames.map((m, idx) => (
+                        <option key={m} value={idx + 1}>{m}</option>
+                      ))}
+                    </select>
+                  </div>
+                </>
+              )}
+
+              {sepPeriodMode === 'custom' && (
+                <>
+                  <div>
+                    <label className="block text-gray-600 mb-1 font-medium">From Date</label>
+                    <input
+                      type="date"
+                      value={sepFromDate}
+                      onChange={(e) => setSepFromDate(e.target.value)}
+                      className="px-2.5 py-1 rounded border border-gray-300 bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-gray-600 mb-1 font-medium">To Date</label>
+                    <input
+                      type="date"
+                      value={sepToDate}
+                      onChange={(e) => setSepToDate(e.target.value)}
+                      className="px-2.5 py-1 rounded border border-gray-300 bg-white"
+                    />
+                  </div>
+                </>
+              )}
+
+              {(sepDeptId || sepType || sepPeriodMode !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSepDeptId('');
+                    setSepType('');
+                    setSepPeriodMode('all');
+                    setSepMonth('');
+                    setSepFromDate('');
+                    setSepToDate('');
+                  }}
+                  className="px-2.5 py-1.5 rounded border border-gray-300 text-gray-600 hover:bg-gray-50"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+
+            <div className="flex justify-between items-center bg-gray-100 p-2.5 rounded-md">
+              <span className="text-gray-700 font-medium">
+                {loadingSeparations
+                  ? 'Loading separations...'
+                  : `Showing ${separationsData?.data?.length || 0} separations. Click Print to preview or print in high-contrast black & white.`}
+              </span>
+              <button
+                onClick={handlePrint}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-black text-white font-semibold"
+              >
+                <Printer className="w-3.5 h-3.5" /> Print Report
+              </button>
+            </div>
           </div>
 
           <div className="overflow-x-auto bg-white rounded-md border border-gray-200">
@@ -444,24 +756,42 @@ export default function ReportsPage() {
             subtitle="Monthly Opening, Recruitment, Attrition & Closing Headcounts"
             meta={[
               { label: 'Fiscal Year', value: headcountYear },
+              { label: 'Month', value: headcountMonth ? monthNames[headcountMonth - 1] : 'All Months' },
               { label: 'Scope', value: 'Organization-wide' },
             ]}
           />
 
-          <div className="flex justify-between items-center no-print bg-gray-100 p-3 rounded-md text-xs">
-            <div className="flex items-center gap-2">
-              <span className="text-gray-700 font-medium">Select Year:</span>
-              <select
-                value={headcountYear}
-                onChange={(e) => setHeadcountYear(Number(e.target.value))}
-                className="px-2 py-1 rounded border border-gray-300 bg-white"
-              >
-                {[currentYear, currentYear - 1, currentYear - 2].map((y) => (
-                  <option key={y} value={y}>
-                    Year {y}
-                  </option>
-                ))}
-              </select>
+          <div className="flex flex-wrap justify-between items-center gap-3 no-print bg-gray-100 p-3 rounded-md text-xs">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2">
+                <span className="text-gray-700 font-medium">Year:</span>
+                <select
+                  value={headcountYear}
+                  onChange={(e) => setHeadcountYear(Number(e.target.value))}
+                  className="px-2 py-1 rounded border border-gray-300 bg-white"
+                >
+                  {yearOptions.map((y) => (
+                    <option key={y} value={y}>
+                      Year {y}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-gray-700 font-medium">Month:</span>
+                <select
+                  value={headcountMonth}
+                  onChange={(e) => setHeadcountMonth(e.target.value ? Number(e.target.value) : '')}
+                  className="px-2 py-1 rounded border border-gray-300 bg-white"
+                >
+                  <option value="">All Months</option>
+                  {monthNames.map((m, idx) => (
+                    <option key={m} value={idx + 1}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
             <button
               onClick={handlePrint}
@@ -484,8 +814,9 @@ export default function ReportsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
-                {headcountData.map((item) => {
-                  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                {headcountData
+                  .filter((item) => !headcountMonth || item.month === headcountMonth)
+                  .map((item) => {
                   const monthName = monthNames[item.month - 1] || `Month ${item.month}`;
                   const netChange = item.joined - item.resigned;
                   return (

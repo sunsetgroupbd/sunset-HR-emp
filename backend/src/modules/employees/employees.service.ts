@@ -45,12 +45,26 @@ export class EmployeesService {
     if (query.status) where.status = query.status;
     if (query.employmentType) where.employmentType = query.employmentType;
 
-    if (query.joiningYear) {
-      const startOfYear = new Date(Date.UTC(query.joiningYear, 0, 1));
-      const endOfYear = new Date(Date.UTC(query.joiningYear, 11, 31, 23, 59, 59));
+    if (query.fromDate || query.toDate) {
+      const gte = query.fromDate ? parseDateOnly(query.fromDate) : undefined;
+      const toParsed = query.toDate ? parseDateOnly(query.toDate) : undefined;
+      const lte = toParsed
+        ? new Date(Date.UTC(toParsed.getUTCFullYear(), toParsed.getUTCMonth(), toParsed.getUTCDate(), 23, 59, 59))
+        : undefined;
       where.joiningDate = {
-        gte: startOfYear,
-        lte: endOfYear,
+        ...(gte ? { gte } : {}),
+        ...(lte ? { lte } : {}),
+      };
+    } else if (query.joiningYear) {
+      const y = query.joiningYear;
+      const monthStart = query.joiningMonth ? query.joiningMonth - 1 : 0;
+      const monthEnd = query.joiningMonth ? query.joiningMonth - 1 : 11;
+      const lastDay = query.joiningMonth ? new Date(Date.UTC(y, query.joiningMonth, 0)).getUTCDate() : 31;
+      const startOfPeriod = new Date(Date.UTC(y, monthStart, 1));
+      const endOfPeriod = new Date(Date.UTC(y, monthEnd, lastDay, 23, 59, 59));
+      where.joiningDate = {
+        gte: startOfPeriod,
+        lte: endOfPeriod,
       };
     }
 

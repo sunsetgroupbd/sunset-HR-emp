@@ -1,4 +1,4 @@
-import { IsEnum, IsInt, IsOptional, IsUUID } from 'class-validator';
+import { IsDateString, IsEnum, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 import { EmployeeStatus, EmploymentType } from '../../../common/enums';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
@@ -24,4 +24,19 @@ export class QueryEmployeeDto extends PaginationQueryDto {
   @Type(() => Number)
   @IsInt()
   joiningYear?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(12)
+  joiningMonth?: number;
+
+  @IsOptional()
+  @IsDateString()
+  fromDate?: string;
+
+  @IsOptional()
+  @IsDateString()
+  toDate?: string;
 }

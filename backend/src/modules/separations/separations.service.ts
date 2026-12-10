@@ -42,7 +42,17 @@ export class SeparationsService {
     if (query.reasonCategoryId) where.reasonCategoryId = query.reasonCategoryId;
     if (query.separationType) where.separationType = query.separationType;
 
-    if (query.year) {
+    if (query.fromDate || query.toDate) {
+      const gte = query.fromDate ? parseDateOnly(query.fromDate) : undefined;
+      const toParsed = query.toDate ? parseDateOnly(query.toDate) : undefined;
+      const lte = toParsed
+        ? new Date(Date.UTC(toParsed.getUTCFullYear(), toParsed.getUTCMonth(), toParsed.getUTCDate(), 23, 59, 59))
+        : undefined;
+      where.resignationDate = {
+        ...(gte ? { gte } : {}),
+        ...(lte ? { lte } : {}),
+      };
+    } else if (query.year) {
       const year = query.year;
       const monthStart = query.month ? query.month - 1 : 0;
       const monthEnd = query.month ? query.month - 1 : 11;
