@@ -510,8 +510,19 @@ export default function ReportsPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto bg-white rounded-md border border-gray-200">
-            <table className="w-full text-xs text-left">
+          <div className="print-table-wrapper overflow-x-auto print:overflow-visible bg-white rounded-md border border-gray-200">
+            <table className="print-table w-full text-xs text-left">
+              <colgroup>
+                <col style={{ width: '5%' }} />
+                <col style={{ width: '10%' }} />
+                <col style={{ width: '18%' }} />
+                <col style={{ width: '13%' }} />
+                <col style={{ width: '15%' }} />
+                <col style={{ width: '10%' }} />
+                <col style={{ width: '10%' }} />
+                <col style={{ width: '11%' }} />
+                <col style={{ width: '8%' }} />
+              </colgroup>
               <thead>
                 <tr>
                   <th className="py-2 px-3 w-12 text-center text-gray-500">SL</th>
@@ -694,8 +705,20 @@ export default function ReportsPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto bg-white rounded-md border border-gray-200">
-            <table className="w-full text-xs text-left">
+          <div className="print-table-wrapper overflow-x-auto print:overflow-visible bg-white rounded-md border border-gray-200">
+            <table className="print-table w-full text-xs text-left">
+              <colgroup>
+                <col style={{ width: '4%' }} />
+                <col style={{ width: '8%' }} />
+                <col style={{ width: '14%' }} />
+                <col style={{ width: '11%' }} />
+                <col style={{ width: '10%' }} />
+                <col style={{ width: '9%' }} />
+                <col style={{ width: '10%' }} />
+                <col style={{ width: '8%' }} />
+                <col style={{ width: '10%' }} />
+                <col style={{ width: '16%' }} />
+              </colgroup>
               <thead>
                 <tr>
                   <th className="py-2 px-3 w-12 text-center text-gray-500">SL</th>
@@ -801,8 +824,16 @@ export default function ReportsPage() {
             </button>
           </div>
 
-          <div className="overflow-x-auto bg-white rounded-md border border-gray-200">
-            <table className="w-full text-xs text-left">
+          <div className="print-table-wrapper overflow-x-auto print:overflow-visible bg-white rounded-md border border-gray-200">
+            <table className="print-table w-full text-xs text-left">
+              <colgroup>
+                <col style={{ width: '24%' }} />
+                <col style={{ width: '15%' }} />
+                <col style={{ width: '15%' }} />
+                <col style={{ width: '15%' }} />
+                <col style={{ width: '16%' }} />
+                <col style={{ width: '15%' }} />
+              </colgroup>
               <thead>
                 <tr>
                   <th className="py-2 px-3">Month</th>
