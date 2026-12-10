@@ -104,12 +104,23 @@ body {
     max-width: 100% !important;
   }
 
+  /* Wrap only between words. overflow-wrap: break-word is a last-resort
+     fallback that splits a word only if it alone is wider than its column. */
   .print-table th,
   .print-table td {
     min-width: 0 !important;
     white-space: normal !important;
-    word-break: break-word !important;
-    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    hyphens: manual !important;
+    vertical-align: top !important;
+  }
+
+  /* Short fixed-format values (codes, dates, phones, status) stay on one line */
+  .print-table .print-nowrap,
+  .print-table .print-nowrap * {
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
   }
 
   /* Wrapper must not create a scroll/clip box while printing */
@@ -140,7 +151,8 @@ body {
     padding: 4px 5px !important;
     text-align: left !important;
     white-space: normal !important;
-    word-break: break-word !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
   }
 
   td {
@@ -149,8 +161,15 @@ body {
     font-size: 8pt !important;
     line-height: 1.25 !important;
     white-space: normal !important;
-    word-break: break-word !important;
-    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+  }
+
+  /* Employee register (A4 landscape): slightly roomier, readable rows */
+  .register-table th,
+  .register-table td {
+    font-size: 8.5pt !important;
+    padding: 4px 6px !important;
   }
 
   /* Card and Panel borders optimized for B&W */
@@ -161,7 +180,9 @@ body {
   }
 
   /* Badges optimized for grayscale/B&W printing */
-  .status-badge, [class*="bg-emerald-"], [class*="bg-rose-"], [class*="bg-indigo-"], [class*="bg-amber-"], [class*="bg-gray-"] {
+  /* Table rows/cells are excluded: a row's hover:bg-gray-50 class would
+     otherwise match and draw a box around every row. */
+  :is(.status-badge, [class*="bg-emerald-"], [class*="bg-rose-"], [class*="bg-indigo-"], [class*="bg-amber-"], [class*="bg-gray-"]):not(table, thead, tbody, tr, th, td) {
     background: transparent !important;
     border: 1px solid #000000 !important;
     color: #000000 !important;

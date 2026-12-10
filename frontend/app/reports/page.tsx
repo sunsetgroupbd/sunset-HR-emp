@@ -371,6 +371,8 @@ export default function ReportsPage() {
       {/* TAB 2: PRINTABLE EMPLOYEE REGISTER */}
       {activeReportTab === 'employees' && (
         <div className="space-y-4">
+          {/* Nine columns need the wider page: print this register in A4 landscape. */}
+          <style>{'@media print { @page { size: A4 landscape; margin: 8mm 8mm 10mm 8mm; } }'}</style>
           <PrintHeader
             title="Official Employee Register"
             subtitle="Personnel Roster, Employment Classifications & Department Status"
@@ -511,43 +513,46 @@ export default function ReportsPage() {
           </div>
 
           <div className="print-table-wrapper overflow-x-auto print:overflow-visible bg-white rounded-md border border-gray-200">
-            <table className="print-table w-full text-xs text-left">
+            <table className="print-table register-table w-full text-xs text-left">
+              {/* Widths sum to 100% and are sized for A4 landscape: short fields
+                  (SL, code, type, date, phone, status) never wrap; name,
+                  department and designation wrap only between words. */}
               <colgroup>
-                <col style={{ width: '5%' }} />
-                <col style={{ width: '10%' }} />
-                <col style={{ width: '18%' }} />
-                <col style={{ width: '13%' }} />
-                <col style={{ width: '15%' }} />
-                <col style={{ width: '10%' }} />
-                <col style={{ width: '10%' }} />
-                <col style={{ width: '11%' }} />
+                <col style={{ width: '4%' }} />
                 <col style={{ width: '8%' }} />
+                <col style={{ width: '19%' }} />
+                <col style={{ width: '12%' }} />
+                <col style={{ width: '21%' }} />
+                <col style={{ width: '9%' }} />
+                <col style={{ width: '8%' }} />
+                <col style={{ width: '10%' }} />
+                <col style={{ width: '9%' }} />
               </colgroup>
               <thead>
                 <tr>
-                  <th className="py-2 px-3 w-12 text-center text-gray-500">SL</th>
-                  <th className="py-2 px-3">Code</th>
+                  <th className="py-2 px-3 text-center text-gray-500 print-nowrap">SL</th>
+                  <th className="py-2 px-3 print-nowrap">Code</th>
                   <th className="py-2 px-3">Full Name</th>
                   <th className="py-2 px-3">Department</th>
                   <th className="py-2 px-3">Designation</th>
-                  <th className="py-2 px-3">Type</th>
-                  <th className="py-2 px-3">Joined Date</th>
-                  <th className="py-2 px-3">Phone</th>
-                  <th className="py-2 px-3">Status</th>
+                  <th className="py-2 px-3 print-nowrap">Type</th>
+                  <th className="py-2 px-3 print-nowrap">Joined</th>
+                  <th className="py-2 px-3 print-nowrap">Phone</th>
+                  <th className="py-2 px-3 print-nowrap">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
                 {employeesData?.data?.map((emp, index) => (
                   <tr key={emp.id} className="hover:bg-gray-50">
-                    <td className="py-2 px-3 text-center font-mono text-gray-500 font-medium">{index + 1}</td>
-                    <td className="py-2 px-3 font-mono font-medium">{emp.employeeCode}</td>
+                    <td className="py-2 px-3 text-center font-mono text-gray-500 font-medium print-nowrap">{index + 1}</td>
+                    <td className="py-2 px-3 font-mono font-medium print-nowrap">{emp.employeeCode}</td>
                     <td className="py-2 px-3 font-semibold text-gray-900">{emp.fullName}</td>
                     <td className="py-2 px-3">{emp.department?.name || '—'}</td>
                     <td className="py-2 px-3">{emp.designation?.name || '—'}</td>
-                    <td className="py-2 px-3">{emp.employmentType}</td>
-                    <td className="py-2 px-3"><DateText date={emp.joiningDate} /></td>
-                    <td className="py-2 px-3 text-gray-600">{emp.phone}</td>
-                    <td className="py-2 px-3 font-semibold">
+                    <td className="py-2 px-3 print-nowrap">{emp.employmentType}</td>
+                    <td className="py-2 px-3 print-nowrap"><DateText date={emp.joiningDate} /></td>
+                    <td className="py-2 px-3 text-gray-600 font-mono print-nowrap">{emp.phone}</td>
+                    <td className="py-2 px-3 font-semibold print-nowrap">
                       <span className="status-badge">{emp.status}</span>
                     </td>
                   </tr>
