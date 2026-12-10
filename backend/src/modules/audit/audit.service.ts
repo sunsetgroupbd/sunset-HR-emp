@@ -22,8 +22,9 @@ export class AuditService {
     
     // SQLite stores JSON as string; PostgreSQL stores as Json.
     // Converting object to JSON string ensures cross-database compatibility.
-    const serializeJson = (val: any) => {
-      if (val === undefined || val === null) return null;
+    // Returns undefined (column left NULL) instead of null, which Prisma's Json? type rejects.
+    const serializeJson = (val: any): string | undefined => {
+      if (val === undefined || val === null) return undefined;
       if (typeof val === 'string') return val;
       return JSON.stringify(val);
     };

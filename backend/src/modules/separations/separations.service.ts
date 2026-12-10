@@ -280,8 +280,8 @@ export class SeparationsService {
       throw new NotFoundException(`Separation with id ${id} not found`);
     }
 
-    const resignationDate = dto.resignationDate ? parseDateOnly(dto.resignationDate) : existing.resignationDate;
-    const lastWorkingDate = dto.lastWorkingDate ? parseDateOnly(dto.lastWorkingDate) : existing.lastWorkingDate;
+    const resignationDate = (dto.resignationDate ? parseDateOnly(dto.resignationDate) : null) ?? existing.resignationDate;
+    const lastWorkingDate = (dto.lastWorkingDate ? parseDateOnly(dto.lastWorkingDate) : null) ?? existing.lastWorkingDate;
 
     if (resignationDate && resignationDate < existing.employee.joiningDate) {
       throw new BadRequestException('resignationDate cannot be before employee joiningDate');
