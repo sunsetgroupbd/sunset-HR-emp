@@ -34,7 +34,7 @@ export function PrintHeader({ title, subtitle, meta }: PrintHeaderProps) {
           </div>
           <div>
             <h1 className="text-xl font-bold uppercase tracking-wider text-black">SunsetHR</h1>
-            <p className="text-xs uppercase tracking-wide text-gray-700">Enterprise HR Information System</p>
+            <p className="text-xs uppercase tracking-wide text-gray-700">HR Records</p>
           </div>
         </div>
         <div className="text-right text-xs text-gray-600">

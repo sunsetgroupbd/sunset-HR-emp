@@ -8,6 +8,7 @@ import { Department, Employee, Separation } from '@/types/api';
 import { Download, FileSpreadsheet, Printer, Eye } from 'lucide-react';
 import { PrintHeader } from '@/components/ui/print-header';
 import { DateText } from '@/components/ui/date-text';
+import { friendlyLabel } from '@/lib/labels';
 import { formatDurationDays } from '@/lib/utils';
 
 export default function ReportsPage() {
@@ -139,8 +140,8 @@ export default function ReportsPage() {
       {/* Screen Page Header (Hidden when printing) */}
       <div className="no-print">
         <PageHeader
-          title="Reports & Analytics"
-          description="Generate official printable reports and download Excel spreadsheets."
+          title="Reports"
+          description="View, print or download official reports."
           actions={
             activeReportTab !== 'downloads' ? (
               <button
@@ -174,7 +175,7 @@ export default function ReportsPage() {
                 : 'border-transparent text-gray-500 hover:text-gray-900'
             }`}
           >
-            Printable Employee Register
+            Printable Employee List
           </button>
           <button
             onClick={() => setActiveReportTab('separations')}
@@ -184,7 +185,7 @@ export default function ReportsPage() {
                 : 'border-transparent text-gray-500 hover:text-gray-900'
             }`}
           >
-            Printable Separations Report
+            Printable Exit Records
           </button>
           <button
             onClick={() => setActiveReportTab('headcount')}
@@ -194,7 +195,7 @@ export default function ReportsPage() {
                 : 'border-transparent text-gray-500 hover:text-gray-900'
             }`}
           >
-            Printable Headcount Report
+            Printable Employee Count
           </button>
         </div>
       </div>
@@ -210,10 +211,10 @@ export default function ReportsPage() {
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-gray-900">
-                  Employees Full Register (.xlsx)
+                  All Employees (.xlsx)
                 </h3>
                 <p className="text-xs text-gray-500">
-                  Exports all employee details, contacts, joining dates, and employment status.
+                  Downloads employee details, contacts, joining dates and status.
                 </p>
               </div>
             </div>
@@ -242,9 +243,9 @@ export default function ReportsPage() {
                   onChange={(e) => setEmpStatus(e.target.value)}
                   className="w-full px-2.5 py-1.5 rounded border border-gray-300 bg-white"
                 >
-                  <option value="">All Statuses (Active & Resigned)</option>
-                  <option value="ACTIVE">ACTIVE Only</option>
-                  <option value="RESIGNED">RESIGNED Only</option>
+                  <option value="">All Statuses (Active & Left)</option>
+                  <option value="ACTIVE">Active only</option>
+                  <option value="RESIGNED">Left only</option>
                 </select>
               </div>
 
@@ -272,7 +273,7 @@ export default function ReportsPage() {
             </div>
           </div>
 
-          {/* 2. Separations Register Export */}
+          {/* 2. Exit Records Export */}
           <div className="bg-white rounded-md border border-gray-200 p-5 space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-md bg-rose-50 text-rose-600 flex items-center justify-center">
@@ -280,17 +281,17 @@ export default function ReportsPage() {
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-gray-900">
-                  Separations & Resignations (.xlsx)
+                  Exits & Resignations (.xlsx)
                 </h3>
                 <p className="text-xs text-gray-500">
-                  Full exit records with computed notice periods, service lengths, and reason analytics.
+                  All exits with notice days, time worked and reasons.
                 </p>
               </div>
             </div>
 
             <div className="space-y-3 pt-2 text-xs">
               <p className="text-gray-500 text-xs">
-                Includes all exit types (Resignation, Termination, End of Contract) with voluntary flags, clearance status, and settlement records.
+                Includes every exit type with who decided, handover status and final pay.
               </p>
               <div className="flex gap-2 pt-6">
                 <button
@@ -319,10 +320,10 @@ export default function ReportsPage() {
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-gray-900">
-                  Headcount & Turnover by Month (.xlsx)
+                  Employee Count by Month (.xlsx)
                 </h3>
                 <p className="text-xs text-gray-500">
-                  Month-by-month opening, hiring, resignation, and closing headcount breakdown for a selected year.
+                  Month-by-month start count, new hires, exits and end count for a chosen year.
                 </p>
               </div>
             </div>
@@ -374,13 +375,13 @@ export default function ReportsPage() {
           {/* Nine columns need the wider page: print this register in A4 landscape. */}
           <style>{'@media print { @page { size: A4 landscape; margin: 8mm 8mm 10mm 8mm; } }'}</style>
           <PrintHeader
-            title="Official Employee Register"
-            subtitle="Personnel Roster, Employment Classifications & Department Status"
+            title="Official Employee List"
+            subtitle="Staff list, job types and department status"
             meta={[
-              { label: 'Total Records', value: employeesData?.data?.length || 0 },
+              { label: 'Total', value: employeesData?.data?.length || 0 },
               { label: 'Department', value: empDeptId ? departments.find(d => d.id === empDeptId)?.name || 'Filtered' : 'All Departments' },
-              { label: 'Status Filter', value: empStatus || 'All' },
-              { label: 'Joined Period', value: formatPeriodLabel(empPeriodMode, empYear, empMonth, empFromDate, empToDate) },
+              { label: 'Status', value: empStatus ? friendlyLabel(empStatus) : 'All' },
+              { label: 'Joined between', value: formatPeriodLabel(empPeriodMode, empYear, empMonth, empFromDate, empToDate) },
             ]}
           />
 
@@ -408,21 +409,21 @@ export default function ReportsPage() {
                   className="px-2.5 py-1.5 rounded border border-gray-300 bg-white"
                 >
                   <option value="">All Statuses</option>
-                  <option value="ACTIVE">ACTIVE</option>
-                  <option value="RESIGNED">RESIGNED</option>
+                  <option value="ACTIVE">Active</option>
+                  <option value="RESIGNED">Left</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-gray-600 mb-1 font-medium">Joined Date Filter</label>
+                <label className="block text-gray-600 mb-1 font-medium">Filter by Joining Date</label>
                 <select
                   value={empPeriodMode}
                   onChange={(e) => setEmpPeriodMode(e.target.value as 'all' | 'year_month' | 'custom')}
                   className="px-2.5 py-1.5 rounded border border-gray-300 bg-white font-medium"
                 >
-                  <option value="all">All Time</option>
-                  <option value="year_month">Year / Month Wise</option>
-                  <option value="custom">Custom Date Range</option>
+                  <option value="all">All time</option>
+                  <option value="year_month">By year & month</option>
+                  <option value="custom">Pick dates</option>
                 </select>
               </div>
 
@@ -534,8 +535,8 @@ export default function ReportsPage() {
                   <th className="py-2 px-3 print-nowrap">Code</th>
                   <th className="py-2 px-3">Full Name</th>
                   <th className="py-2 px-3">Department</th>
-                  <th className="py-2 px-3">Designation</th>
-                  <th className="py-2 px-3 print-nowrap">Type</th>
+                  <th className="py-2 px-3">Job Title</th>
+                  <th className="py-2 px-3 print-nowrap">Job Type</th>
                   <th className="py-2 px-3 print-nowrap">Joined</th>
                   <th className="py-2 px-3 print-nowrap">Phone</th>
                   <th className="py-2 px-3 print-nowrap">Status</th>
@@ -549,11 +550,11 @@ export default function ReportsPage() {
                     <td className="py-2 px-3 font-semibold text-gray-900">{emp.fullName}</td>
                     <td className="py-2 px-3">{emp.department?.name || '—'}</td>
                     <td className="py-2 px-3">{emp.designation?.name || '—'}</td>
-                    <td className="py-2 px-3 print-nowrap">{emp.employmentType}</td>
+                    <td className="py-2 px-3 print-nowrap">{friendlyLabel(emp.employmentType)}</td>
                     <td className="py-2 px-3 print-nowrap"><DateText date={emp.joiningDate} /></td>
                     <td className="py-2 px-3 text-gray-600 font-mono print-nowrap">{emp.phone}</td>
                     <td className="py-2 px-3 font-semibold print-nowrap">
-                      <span className="status-badge">{emp.status}</span>
+                      <span className="status-badge">{friendlyLabel(emp.status)}</span>
                     </td>
                   </tr>
                 ))}
@@ -567,12 +568,12 @@ export default function ReportsPage() {
       {activeReportTab === 'separations' && (
         <div className="space-y-4">
           <PrintHeader
-            title="Separation & Resignation Register"
-            subtitle="Historical Record of Employee Exits, Notice Calculations & Service Lengths"
+            title="Exit & Resignation List"
+            subtitle="Past exits, notice days and time worked"
             meta={[
-              { label: 'Total Records', value: separationsData?.data?.length || 0 },
+              { label: 'Total', value: separationsData?.data?.length || 0 },
               { label: 'Department', value: sepDeptId ? departments.find(d => d.id === sepDeptId)?.name || 'Filtered' : 'All Departments' },
-              { label: 'Exit Type', value: sepType || 'All Types' },
+              { label: 'Exit Type', value: sepType ? friendlyLabel(sepType) : 'All Types' },
               { label: 'Period', value: formatPeriodLabel(sepPeriodMode, sepYear, sepMonth, sepFromDate, sepToDate) },
             ]}
           />
@@ -601,26 +602,26 @@ export default function ReportsPage() {
                   className="px-2.5 py-1.5 rounded border border-gray-300 bg-white"
                 >
                   <option value="">All Types</option>
-                  <option value="RESIGNATION">RESIGNATION</option>
-                  <option value="TERMINATION">TERMINATION</option>
-                  <option value="CONTRACT_END">CONTRACT_END</option>
-                  <option value="RETIREMENT">RETIREMENT</option>
-                  <option value="ABSCONDING">ABSCONDING</option>
-                  <option value="DEATH">DEATH</option>
-                  <option value="OTHER">OTHER</option>
+                  <option value="RESIGNATION">Resigned</option>
+                  <option value="TERMINATION">Terminated</option>
+                  <option value="CONTRACT_END">Contract ended</option>
+                  <option value="RETIREMENT">Retired</option>
+                  <option value="ABSCONDING">Left without notice</option>
+                  <option value="DEATH">Passed away</option>
+                  <option value="OTHER">Other</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-gray-600 mb-1 font-medium">Separation Date Filter</label>
+                <label className="block text-gray-600 mb-1 font-medium">Filter by Exit Date</label>
                 <select
                   value={sepPeriodMode}
                   onChange={(e) => setSepPeriodMode(e.target.value as 'all' | 'year_month' | 'custom')}
                   className="px-2.5 py-1.5 rounded border border-gray-300 bg-white font-medium"
                 >
-                  <option value="all">All Time</option>
-                  <option value="year_month">Year / Month Wise</option>
-                  <option value="custom">Custom Date Range</option>
+                  <option value="all">All time</option>
+                  <option value="year_month">By year & month</option>
+                  <option value="custom">Pick dates</option>
                 </select>
               </div>
 
@@ -698,8 +699,8 @@ export default function ReportsPage() {
             <div className="flex justify-between items-center bg-gray-100 p-2.5 rounded-md">
               <span className="text-gray-700 font-medium">
                 {loadingSeparations
-                  ? 'Loading separations...'
-                  : `Showing ${separationsData?.data?.length || 0} separations. Click Print to preview or print in high-contrast black & white.`}
+                  ? 'Loading exit records...'
+                  : `Showing ${separationsData?.data?.length || 0} exit records. Click Print to preview or print in high-contrast black & white.`}
               </span>
               <button
                 onClick={handlePrint}
@@ -731,11 +732,11 @@ export default function ReportsPage() {
                   <th className="py-2 px-3">Employee Name</th>
                   <th className="py-2 px-3">Department</th>
                   <th className="py-2 px-3">Exit Type</th>
-                  <th className="py-2 px-3">Resign Date</th>
-                  <th className="py-2 px-3">Last Working Date</th>
-                  <th className="py-2 px-3 text-center">Notice Days</th>
-                  <th className="py-2 px-3 text-center">Service (Days)</th>
-                  <th className="py-2 px-3">Reason Category</th>
+                  <th className="py-2 px-3">Resignation Date</th>
+                  <th className="py-2 px-3">Last Working Day</th>
+                  <th className="py-2 px-3 text-center">Notice (days)</th>
+                  <th className="py-2 px-3 text-center">Time Worked (days)</th>
+                  <th className="py-2 px-3">Exit Reason</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
@@ -745,7 +746,7 @@ export default function ReportsPage() {
                     <td className="py-2 px-3 font-mono font-medium">{sep.employee?.employeeCode}</td>
                     <td className="py-2 px-3 font-semibold text-gray-900">{sep.employee?.fullName}</td>
                     <td className="py-2 px-3">{sep.employee?.department?.name || '—'}</td>
-                    <td className="py-2 px-3">{sep.separationType}</td>
+                    <td className="py-2 px-3">{friendlyLabel(sep.separationType)}</td>
                     <td className="py-2 px-3">
                       {sep.serviceDays < 0 ? <span className="text-gray-400 italic">Not Recorded</span> : <DateText date={sep.resignationDate} />}
                     </td>
@@ -780,12 +781,12 @@ export default function ReportsPage() {
       {activeReportTab === 'headcount' && (
         <div className="space-y-4">
           <PrintHeader
-            title={`Annual Headcount & Turnover Summary (${headcountYear})`}
-            subtitle="Monthly Opening, Recruitment, Attrition & Closing Headcounts"
+            title={`Employee Count & Exits Summary (${headcountYear})`}
+            subtitle="Monthly starting count, new hires, exits and ending count"
             meta={[
-              { label: 'Fiscal Year', value: headcountYear },
+              { label: 'Year', value: headcountYear },
               { label: 'Month', value: headcountMonth ? monthNames[headcountMonth - 1] : 'All Months' },
-              { label: 'Scope', value: 'Organization-wide' },
+              { label: 'Scope', value: 'Whole company' },
             ]}
           />
 
@@ -842,11 +843,11 @@ export default function ReportsPage() {
               <thead>
                 <tr>
                   <th className="py-2 px-3">Month</th>
-                  <th className="py-2 px-3 text-right">Opening Headcount</th>
+                  <th className="py-2 px-3 text-right">Starting Employees</th>
                   <th className="py-2 px-3 text-right">New Hires</th>
-                  <th className="py-2 px-3 text-right">Resignations</th>
-                  <th className="py-2 px-3 text-right">Closing Headcount</th>
-                  <th className="py-2 px-3 text-right">Net Growth</th>
+                  <th className="py-2 px-3 text-right">Exits</th>
+                  <th className="py-2 px-3 text-right">Ending Employees</th>
+                  <th className="py-2 px-3 text-right">Net Change</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">

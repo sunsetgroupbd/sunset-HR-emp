@@ -37,7 +37,7 @@ export default function EditEmployeePage() {
     <div className="max-w-4xl mx-auto space-y-6">
       <PageHeader
         title={`Edit Employee: ${employee.fullName} (${employee.employeeCode})`}
-        description="Modify employee personal, job, or banking information."
+        description="Change your personal, job or bank details."
       />
       <EmployeeForm initialData={employee} isEdit={true} />
     </div>

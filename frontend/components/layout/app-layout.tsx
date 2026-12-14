@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
+import { MobileNav } from './mobile-nav';
 import { cn } from '@/lib/utils';
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
@@ -27,8 +28,18 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     });
   };
 
-  // If on login or change-password outside auth, don't show sidebar
+  // Login shows a clean page without the app chrome.
   const isAuthPage = pathname === '/login';
+
+  // Form screens get a sticky save bar instead of the bottom bar, so the
+  // buttons never cover the fields.
+  const isFormPage =
+    pathname === '/employees/new' ||
+    /^\/employees\/[^/]+\/edit$/.test(pathname) ||
+    pathname === '/separations/new' ||
+    pathname === '/change-password';
+
+  const showMobileNav = !isAuthPage && !isFormPage;
 
   if (isAuthPage) {
     return <main className="min-h-screen bg-gray-50">{children}</main>;
@@ -53,10 +64,18 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       >
         <Topbar onMenuClick={() => setMobileMenuOpen(true)} />
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main
+          className={cn(
+            'flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto',
+            showMobileNav && 'pb-24 lg:pb-8',
+            isFormPage && 'pb-28 lg:pb-8',
+          )}
+        >
           {children}
         </main>
       </div>
+
+      {showMobileNav && <MobileNav onMoreClick={() => setMobileMenuOpen(true)} />}
     </div>
   );
 }

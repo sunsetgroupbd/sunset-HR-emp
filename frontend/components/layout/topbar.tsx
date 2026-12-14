@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Menu, LogOut, KeyRound, User as UserIcon } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { friendlyLabel } from '@/lib/labels';
 
 interface TopbarProps {
   onMenuClick: () => void;
@@ -27,7 +28,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
         </button>
 
         <span className="hidden sm:inline-block text-xs font-medium text-gray-400">
-          SunsetHR Management Platform
+          HR Records
         </span>
       </div>
 
@@ -45,7 +46,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
               {user?.name || 'User'}
             </span>
             <span className="text-[11px] text-gray-500 block leading-tight">
-              {user?.role}
+              {friendlyLabel(user?.role)}
             </span>
           </div>
         </button>

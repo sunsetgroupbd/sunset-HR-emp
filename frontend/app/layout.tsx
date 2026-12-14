@@ -5,8 +5,8 @@ import { AuthProvider } from '@/context/auth-context';
 import { AppLayout } from '@/components/layout/app-layout';
 
 export const metadata: Metadata = {
-  title: 'SunsetHR - Employee Register',
-  description: 'Enterprise HR Employee Register, Salary & Separation Management',
+  title: 'SunsetHR - Employee Records',
+  description: 'Employee records, salaries and exits in one place',
   manifest: '/site.webmanifest',
   icons: {
     icon: [

@@ -4,7 +4,57 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiFetch, ApiError } from '@/lib/api';
 import { PageHeader } from '@/components/ui/page-header';
-import { Lock } from 'lucide-react';
+import { Eye, EyeOff, Lock } from 'lucide-react';
+
+function PasswordField({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  minLength,
+  autoComplete,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  minLength?: number;
+  autoComplete?: string;
+}) {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <div>
+      <label htmlFor={id} className="block text-[13px] font-medium text-gray-700 mb-1.5">
+        {label}
+      </label>
+      <div className="relative">
+        <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          id={id}
+          type={visible ? 'text' : 'password'}
+          required
+          minLength={minLength}
+          autoComplete={autoComplete}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className="w-full h-12 pl-9 pr-12 text-base rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 bg-white"
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((v) => !v)}
+          aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+          className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100"
+        >
+          {visible ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function ChangePasswordPage() {
   const router = useRouter();
@@ -20,12 +70,12 @@ export default function ChangePasswordPage() {
     setError(null);
 
     if (newPassword.length < 10) {
-      setError('New password must be at least 10 characters long');
+      setError('The new password needs at least 10 characters');
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setError('New password and confirmation do not match');
+      setError('The two new passwords do not match');
       return;
     }
 
@@ -43,7 +93,7 @@ export default function ChangePasswordPage() {
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
-        setError('Failed to update password');
+        setError('Could not change your password');
       }
     } finally {
       setIsLoading(false);
@@ -54,10 +104,10 @@ export default function ChangePasswordPage() {
     <div className="max-w-xl mx-auto space-y-6">
       <PageHeader
         title="Change Password"
-        description="Update your account password. Password policy requires at least 10 characters."
+        description="Choose a new password with at least 10 characters. Tap the eye to see what you typed."
       />
 
-      <div className="bg-white rounded-md border border-gray-200 p-6">
+      <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
         {error && (
           <div className="mb-4 p-3 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-700">
             {error}
@@ -66,65 +116,52 @@ export default function ChangePasswordPage() {
 
         {success && (
           <div className="mb-4 p-3 rounded-md bg-emerald-50 border border-emerald-200 text-xs text-emerald-700">
-            Password updated successfully! Redirecting...
+            Password changed. Taking you to the dashboard...
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
-              Current Password
-            </label>
-            <input
-              type="password"
-              required
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
-            />
-          </div>
+          <PasswordField
+            id="current-password"
+            label="Current Password"
+            value={currentPassword}
+            onChange={setCurrentPassword}
+            autoComplete="current-password"
+          />
 
-          <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
-              New Password (min 10 characters)
-            </label>
-            <input
-              type="password"
-              required
-              minLength={10}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
-            />
-          </div>
+          <PasswordField
+            id="new-password"
+            label="New Password"
+            value={newPassword}
+            onChange={setNewPassword}
+            minLength={10}
+            autoComplete="new-password"
+            placeholder="At least 10 characters"
+          />
 
-          <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
-              Confirm New Password
-            </label>
-            <input
-              type="password"
-              required
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
-            />
-          </div>
+          <PasswordField
+            id="confirm-password"
+            label="Repeat New Password"
+            value={confirmPassword}
+            onChange={setConfirmPassword}
+            autoComplete="new-password"
+            placeholder="Type it again"
+          />
 
-          <div className="pt-2 flex justify-end gap-3">
+          <div className="pt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
             <button
               type="button"
               onClick={() => router.back()}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+              className="w-full sm:w-auto h-11 px-4 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isLoading || success}
-              className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 disabled:opacity-50"
+              className="w-full sm:w-auto h-11 px-5 text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
             >
-              {isLoading ? 'Updating...' : 'Update Password'}
+              {isLoading ? 'Saving...' : 'Save New Password'}
             </button>
           </div>
         </form>

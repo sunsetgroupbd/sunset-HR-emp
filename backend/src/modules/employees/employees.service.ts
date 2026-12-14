@@ -34,7 +34,7 @@ export class EmployeesService {
     // MANAGER role restriction: only own department
     if (user.role === 'MANAGER') {
       if (!user.departmentId) {
-        throw new ForbiddenException('Manager is not assigned to any department');
+        throw new ForbiddenException('You are not assigned to a department');
       }
       where.departmentId = user.departmentId;
     } else if (query.departmentId) {
@@ -134,11 +134,11 @@ export class EmployeesService {
     });
 
     if (!employee) {
-      throw new NotFoundException(`Employee with id ${id} not found`);
+      throw new NotFoundException(`Employee not found`);
     }
 
     if (user.role === 'MANAGER' && employee.departmentId !== user.departmentId) {
-      throw new ForbiddenException('Access denied: You can only view employees in your own department');
+      throw new ForbiddenException('You can only view employees in your own department');
     }
 
     return employee;
@@ -148,12 +148,12 @@ export class EmployeesService {
     const recruitmentDate = parseDateOnly(dto.recruitmentDate);
     const joiningDate = parseDateOnly(dto.joiningDate);
 
-    if (!recruitmentDate || !joiningDate) {
-      throw new BadRequestException('Invalid recruitmentDate or joiningDate');
+    if (!joiningDate) {
+      throw new BadRequestException('Please enter a valid joining date');
     }
 
-    if (joiningDate < recruitmentDate) {
-      throw new BadRequestException('joiningDate cannot be before recruitmentDate');
+    if (recruitmentDate && joiningDate < recruitmentDate) {
+      throw new BadRequestException('The joining date cannot be before the interview date');
     }
 
     const salaryNumber = parseFloat(dto.currentSalary);
@@ -186,7 +186,7 @@ export class EmployeesService {
         include: { separation: true },
       });
       if (!previousEmp) {
-        throw new NotFoundException('Previous employee for rehire not found');
+        throw new NotFoundException('No earlier employee record was found to rehire');
       }
       if (previousEmp.separation && !previousEmp.separation.rehireEligible) {
         if (user.role !== 'ADMIN' || !dto.rehireOverrideRemark) {
@@ -268,7 +268,7 @@ export class EmployeesService {
       include: { separation: true },
     });
     if (!existing) {
-      throw new NotFoundException(`Employee with id ${id} not found`);
+      throw new NotFoundException(`Employee not found`);
     }
 
     // Check unique email and nid if updated
@@ -294,13 +294,13 @@ export class EmployeesService {
     const joiningDate = dto.joiningDate ? parseDateOnly(dto.joiningDate) : existing.joiningDate;
 
     if (recruitmentDate && joiningDate && joiningDate < recruitmentDate) {
-      throw new BadRequestException('joiningDate cannot be before recruitmentDate');
+      throw new BadRequestException('The joining date cannot be before the interview date');
     }
 
     if (dto.exitDate) {
       const parsedExit = parseDateOnly(dto.exitDate);
       if (!parsedExit) {
-        throw new BadRequestException('Invalid exitDate format');
+        throw new BadRequestException('Please enter a valid exit date');
       }
       if (joiningDate && parsedExit < joiningDate) {
         throw new BadRequestException('Exit date cannot be before joining date');
@@ -446,7 +446,7 @@ export class EmployeesService {
 
     const effectiveDate = parseDateOnly(dto.effectiveDate);
     if (!effectiveDate) {
-      throw new BadRequestException('Invalid effectiveDate');
+      throw new BadRequestException('Please enter a valid effective date');
     }
 
     const salaryNumber = parseFloat(dto.salary);

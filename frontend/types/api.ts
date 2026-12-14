@@ -75,7 +75,7 @@ export interface Employee {
   manager?: { id: string; employeeCode: string; fullName: string };
   grade?: string;
   employmentType: EmploymentType;
-  recruitmentDate: string; // YYYY-MM-DD
+  recruitmentDate?: string | null;
   joiningDate: string; // YYYY-MM-DD
   probationEndDate?: string;
   confirmationDate?: string;

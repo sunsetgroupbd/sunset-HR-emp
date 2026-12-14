@@ -87,8 +87,8 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="HR Analytics Dashboard"
-        description="Headcount, recruitment, retention analytics and upcoming contract expirations."
+        title="HR Dashboard"
+        description="Employee counts, hiring, exits and upcoming contract end dates."
         actions={
           <div className="flex items-center gap-2 flex-wrap">
             {/* Year Selector */}
@@ -144,30 +144,30 @@ export default function DashboardPage() {
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
         <KpiCard
-          label="Ever Hired"
+          label="Total Employees"
           value={loadingSummary ? '—' : summary?.totalEverHired ?? 0}
           icon={<Users className="w-4 h-4" />}
         />
         <KpiCard
-          label="Active Headcount"
+          label="Active Employees"
           value={loadingSummary ? '—' : summary?.activeHeadcount ?? 0}
           icon={<UserCheck className="w-4 h-4 text-emerald-600" />}
         />
         <KpiCard
-          label="Hired in Period"
+          label="New Hires"
           value={loadingSummary ? '—' : summary?.hiredInPeriod ?? 0}
           icon={<UserPlus className="w-4 h-4 text-indigo-600" />}
         />
         <KpiCard
-          label="Resigned in Period"
+          label="Exits"
           value={loadingSummary ? '—' : summary?.resignedInPeriod ?? 0}
           icon={<UserMinus className="w-4 h-4 text-rose-500" />}
         />
         <KpiCard
-          label="Attrition Rate"
+          label="Exit Rate"
           value={loadingSummary ? '—' : summary?.attritionRate ?? '0.00%'}
           icon={<TrendingDown className="w-4 h-4 text-amber-500" />}
-          subtext={year ? 'Avg. headcount formula' : 'Cumulative (Resigned / Ever Hired)'}
+          subtext={year ? 'Based on average employee count' : 'All time (Exits ÷ Total Employees)'}
         />
         {/* Sensitive Field: Only displayed if backend returned it (omitted for MANAGER/VIEWER) */}
         {summary?.monthlyPayroll !== undefined && (
@@ -195,10 +195,10 @@ export default function DashboardPage() {
           <div>
             <h3 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
               <Calendar className="w-4 h-4 text-indigo-600" />
-              Upcoming Probation & Contract Expirations (Next 30 Days)
+              Upcoming Probation & Contract End Dates (Next 30 Days)
             </h3>
             <p className="text-xs text-gray-500 mt-0.5">
-              Employees with probation or contract end dates approaching. Amber tag indicates ≤ 15 days left.
+              Employees whose probation or contract ends soon. Amber means 15 days or less.
             </p>
           </div>
         </div>

@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { DateText } from '@/components/ui/date-text';
 import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { friendlyLabel } from '@/lib/labels';
 
 export default function AdminAuditLogPage() {
   const [page, setPage] = useState(1);
@@ -33,15 +34,15 @@ export default function AdminAuditLogPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="System Audit Logs"
-        description="Immutable chronological record of all administrative creates, updates, and cancellations."
+        title="Activity Log"
+        description="A permanent, time-ordered history of every change made in the system."
       />
 
       {/* Filter Bar */}
       <div className="bg-white rounded-md border border-gray-200 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className="block text-[11px] font-medium text-gray-500 mb-1">
-            Filter by Entity (Employee, Separation, User, etc.)
+            Record Type (Employee, Exit Record, User, etc.)
           </label>
           <input
             value={entity}
@@ -56,7 +57,7 @@ export default function AdminAuditLogPage() {
 
         <div>
           <label className="block text-[11px] font-medium text-gray-500 mb-1">
-            Filter by Action (CREATE, UPDATE, CANCEL, LOGIN, etc.)
+            Action (Created, Updated, Cancelled, Signed in, etc.)
           </label>
           <input
             value={action}
@@ -64,22 +65,22 @@ export default function AdminAuditLogPage() {
               setAction(e.target.value);
               setPage(1);
             }}
-            placeholder="e.g. CREATE"
+            placeholder="e.g. Created"
             className="w-full px-3 py-1.5 text-xs rounded border border-gray-300 bg-white"
           />
         </div>
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-md border border-gray-200 overflow-hidden shadow-xs">
+      <div className="bg-white rounded-md border border-gray-200 shadow-xs overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 font-medium">
             <tr>
-              <th className="py-2.5 px-4">Timestamp</th>
-              <th className="py-2.5 px-4">Performed By</th>
-              <th className="py-2.5 px-4">Entity</th>
+              <th className="py-2.5 px-4">Date & Time</th>
+              <th className="py-2.5 px-4">Done By</th>
+              <th className="py-2.5 px-4">Record Type</th>
               <th className="py-2.5 px-4">Action</th>
-              <th className="py-2.5 px-4">Payload Snapshot</th>
+              <th className="py-2.5 px-4">Details</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
@@ -96,7 +97,7 @@ export default function AdminAuditLogPage() {
                     {log.user?.role || 'SYSTEM'}
                   </span>
                 </td>
-                <td className="py-2.5 px-4 font-medium text-gray-800">{log.entity}</td>
+                <td className="py-2.5 px-4 font-medium text-gray-800">{friendlyLabel(log.entity)}</td>
                 <td className="py-2.5 px-4">
                   <StatusBadge status={log.action} />
                 </td>
@@ -109,7 +110,7 @@ export default function AdminAuditLogPage() {
             {logs.length === 0 && !isLoading && (
               <tr>
                 <td colSpan={5} className="py-12 text-center text-gray-400">
-                  No audit logs recorded for this query
+                  No activity found for this search
                 </td>
               </tr>
             )}

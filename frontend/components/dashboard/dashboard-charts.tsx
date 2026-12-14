@@ -41,7 +41,7 @@ export function DashboardCharts({
       {/* Monthly Turnover Chart */}
       <div className="bg-white rounded-md border border-gray-200 p-5">
         <h3 className="text-sm font-semibold text-gray-900 mb-4">
-          {isAllYears ? 'Yearly Recruitment vs Separations' : 'Monthly Recruitment vs Separations'}
+          {isAllYears ? 'Yearly Hires vs Exits' : 'Monthly Hires vs Exits'}
         </h3>
         <div className="h-64 w-full">
           {monthlyData.length > 0 ? (
@@ -60,7 +60,7 @@ export function DashboardCharts({
                 />
                 <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
                 <Bar dataKey="hired" name="Hired" fill="#4f46e5" radius={[2, 2, 0, 0]} />
-                <Bar dataKey="resigned" name="Resigned" fill="#94a3b8" radius={[2, 2, 0, 0]} />
+                <Bar dataKey="resigned" name="Exits" fill="#94a3b8" radius={[2, 2, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
@@ -71,10 +71,10 @@ export function DashboardCharts({
         </div>
       </div>
 
-      {/* Headcount by Department */}
+      {/* Employees by Department */}
       <div className="bg-white rounded-md border border-gray-200 p-5">
         <h3 className="text-sm font-semibold text-gray-900 mb-4">
-          Department Headcount & Attrition
+          Employees by Department
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -83,8 +83,8 @@ export function DashboardCharts({
                 <th className="py-2.5 px-3">Department</th>
                 <th className="py-2.5 px-3">Active</th>
                 <th className="py-2.5 px-3">Hired</th>
-                <th className="py-2.5 px-3">Resigned</th>
-                <th className="py-2.5 px-3">Attrition</th>
+                <th className="py-2.5 px-3">Exits</th>
+                <th className="py-2.5 px-3">Exit Rate</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -109,10 +109,10 @@ export function DashboardCharts({
         </div>
       </div>
 
-      {/* Separations by Reason Category (Voluntary vs Involuntary) */}
+      {/* Why people left (employee choice vs company decision) */}
       <div className="bg-white rounded-md border border-gray-200 p-5">
         <h3 className="text-sm font-semibold text-gray-900 mb-4">
-          Resignation Reasons (Voluntary vs Involuntary)
+          Why People Left
         </h3>
         <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
           {reasonData.map((r) => (
@@ -128,7 +128,7 @@ export function DashboardCharts({
                 />
                 <span className="font-medium text-gray-800">{r.name}</span>
                 <span className="text-[10px] text-gray-400">
-                  ({r.isVoluntary ? 'Voluntary' : 'Involuntary'})
+                  ({r.isVoluntary ? 'Employee’s choice' : 'Company decision'})
                 </span>
               </div>
               <span className="font-semibold text-gray-900 px-2 py-0.5 rounded bg-gray-50 border border-gray-100">
@@ -138,16 +138,16 @@ export function DashboardCharts({
           ))}
           {reasonData.length === 0 && (
             <div className="py-8 text-center text-xs text-gray-400">
-              No resignation reasons logged
+              No exit reasons recorded yet
             </div>
           )}
         </div>
       </div>
 
-      {/* Tenure Buckets */}
+      {/* Time with company */}
       <div className="bg-white rounded-md border border-gray-200 p-5">
         <h3 className="text-sm font-semibold text-gray-900 mb-4">
-          Active Employee Tenure Distribution
+          How Long Employees Have Stayed
         </h3>
         <div className="h-64 w-full">
           {tenureData.length > 0 ? (
@@ -169,7 +169,7 @@ export function DashboardCharts({
             </ResponsiveContainer>
           ) : (
             <div className="h-full flex items-center justify-center text-xs text-gray-400">
-              No tenure data
+              No time-with-company data yet
             </div>
           )}
         </div>

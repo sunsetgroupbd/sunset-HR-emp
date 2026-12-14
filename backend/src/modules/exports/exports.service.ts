@@ -18,7 +18,7 @@ export class ExportsService {
     const where: Prisma.EmployeeWhereInput = {};
 
     if (user.role === 'MANAGER') {
-      if (!user.departmentId) throw new ForbiddenException('Manager has no assigned department');
+      if (!user.departmentId) throw new ForbiddenException('You are not assigned to a department');
       where.departmentId = user.departmentId;
     } else if (query.departmentId) {
       where.departmentId = query.departmentId;
@@ -97,7 +97,7 @@ export class ExportsService {
     const where: Prisma.SeparationWhereInput = { cancelledAt: null };
 
     if (user.role === 'MANAGER') {
-      if (!user.departmentId) throw new ForbiddenException('Manager has no assigned department');
+      if (!user.departmentId) throw new ForbiddenException('You are not assigned to a department');
       where.employee = { departmentId: user.departmentId };
     } else if (query.departmentId) {
       where.employee = { departmentId: query.departmentId };
@@ -186,7 +186,7 @@ export class ExportsService {
     const whereDept: Prisma.EmployeeWhereInput = {};
 
     if (user.role === 'MANAGER') {
-      if (!user.departmentId) throw new ForbiddenException('Manager has no assigned department');
+      if (!user.departmentId) throw new ForbiddenException('You are not assigned to a department');
       whereDept.departmentId = user.departmentId;
     }
 

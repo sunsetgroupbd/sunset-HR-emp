@@ -61,8 +61,8 @@ export class CreateEmployeeDto {
   employmentType!: EmploymentType;
 
   @IsDateString()
-  @IsNotEmpty()
-  recruitmentDate!: string;
+  @IsOptional()
+  recruitmentDate?: string;
 
   @IsDateString()
   @IsNotEmpty()

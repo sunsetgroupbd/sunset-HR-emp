@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Patch,
+  Delete,
   Body,
   Param,
   ParseUUIDPipe,
@@ -45,6 +46,15 @@ export class LookupsController {
     return this.lookupsService.updateDepartment(id, dto, userId);
   }
 
+  @Delete('departments/:id')
+  @Roles(UserRole.ADMIN)
+  deleteDepartment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser('id') userId?: string,
+  ) {
+    return this.lookupsService.deleteDepartment(id, userId);
+  }
+
   // ===== DESIGNATIONS =====
   @Get('designations')
   @Roles(UserRole.ADMIN, UserRole.HR, UserRole.MANAGER, UserRole.VIEWER)
@@ -71,6 +81,15 @@ export class LookupsController {
     return this.lookupsService.updateDesignation(id, dto, userId);
   }
 
+  @Delete('designations/:id')
+  @Roles(UserRole.ADMIN)
+  deleteDesignation(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser('id') userId?: string,
+  ) {
+    return this.lookupsService.deleteDesignation(id, userId);
+  }
+
   // ===== REASON CATEGORIES =====
   @Get('reason-categories')
   @Roles(UserRole.ADMIN, UserRole.HR, UserRole.MANAGER, UserRole.VIEWER)
@@ -95,5 +114,14 @@ export class LookupsController {
     @CurrentUser('id') userId?: string,
   ) {
     return this.lookupsService.updateReasonCategory(id, dto, userId);
+  }
+
+  @Delete('reason-categories/:id')
+  @Roles(UserRole.ADMIN)
+  deleteReasonCategory(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser('id') userId?: string,
+  ) {
+    return this.lookupsService.deleteReasonCategory(id, userId);
   }
 }

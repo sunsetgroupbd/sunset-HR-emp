@@ -43,7 +43,7 @@ export class ImportsService {
         { header: 'Department', key: 'department', width: 20 },
         { header: 'Designation', key: 'designation', width: 20 },
         { header: 'Employment Type', key: 'employmentType', width: 18 },
-        { header: 'Recruitment Date', key: 'recruitmentDate', width: 18 },
+        { header: 'Interview Date', key: 'recruitmentDate', width: 18 },
         { header: 'Joining Date', key: 'joiningDate', width: 18 },
         { header: 'Salary', key: 'currentSalary', width: 15 },
         { header: 'Grade', key: 'grade', width: 12 },
@@ -230,7 +230,7 @@ export class ImportsService {
     });
 
     if (!batch) {
-      throw new NotFoundException(`Import batch with id ${batchId} not found`);
+      throw new NotFoundException(`Import not found`);
     }
 
     if (batch.status === 'COMMITTED') {
@@ -327,7 +327,7 @@ export class ImportsService {
     });
 
     if (!batch) {
-      throw new NotFoundException(`Import batch with id ${batchId} not found`);
+      throw new NotFoundException(`Import not found`);
     }
 
     const errors: RowError[] = typeof batch.errors === 'string' ? JSON.parse(batch.errors) : ((batch.errors as any) || []);
@@ -485,7 +485,9 @@ export class ImportsService {
     }
 
     const joiningDate = parseDateOnly(getVal(['joiningdate', 'joining', 'joined'])) || new Date();
-    const recruitmentDate = parseDateOnly(getVal(['recruitmentdate', 'recruitment'])) || joiningDate;
+    const recruitmentDate =
+      parseDateOnly(getVal(['interviewdate', 'interview', 'recruitmentdate', 'recruitment'])) ||
+      joiningDate;
     const salaryVal = parseFloat(getVal(['salary', 'basicsalary', 'currentsalary'])) || 0;
     const currentSalary = new Prisma.Decimal(salaryVal.toFixed(2));
 

@@ -101,7 +101,7 @@ model Employee {
   managerId             String?
   grade                 String?
   employmentType        String          // PERMANENT, PROBATION, CONTRACT, PART_TIME, INTERN
-  recruitmentDate       DateTime
+  recruitmentDate       DateTime?
   joiningDate           DateTime
   probationEndDate      DateTime?
   confirmationDate      DateTime?

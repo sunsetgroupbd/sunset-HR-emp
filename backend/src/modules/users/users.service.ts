@@ -49,7 +49,7 @@ export class UsersService {
       },
     });
     if (!user) {
-      throw new NotFoundException(`User with id ${id} not found`);
+      throw new NotFoundException(`User not found`);
     }
     return user;
   }
@@ -99,7 +99,7 @@ export class UsersService {
   async update(id: string, dto: UpdateUserDto, currentUserId?: string) {
     const existing = await this.prisma.user.findUnique({ where: { id } });
     if (!existing) {
-      throw new NotFoundException(`User with id ${id} not found`);
+      throw new NotFoundException(`User not found`);
     }
 
     if (dto.email && dto.email.trim().toLowerCase() !== existing.email) {
@@ -153,7 +153,7 @@ export class UsersService {
   async resetPassword(id: string, dto: ResetPasswordDto, currentUserId?: string) {
     const existing = await this.prisma.user.findUnique({ where: { id } });
     if (!existing) {
-      throw new NotFoundException(`User with id ${id} not found`);
+      throw new NotFoundException(`User not found`);
     }
 
     const passwordHash = await argon2.hash(dto.newPassword);
@@ -189,7 +189,7 @@ export class UsersService {
 
     const existing = await this.prisma.user.findUnique({ where: { id } });
     if (!existing) {
-      throw new NotFoundException(`User with id ${id} not found`);
+      throw new NotFoundException(`User not found`);
     }
 
     // Revoke tokens and delete user

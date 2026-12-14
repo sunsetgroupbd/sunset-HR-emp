@@ -156,7 +156,7 @@ model Employee {
   managerId             String?         @db.Uuid
   grade                 String?
   employmentType        EmploymentType
-  recruitmentDate       DateTime        @db.Date
+  recruitmentDate       DateTime?        @db.Date
   joiningDate           DateTime        @db.Date
   probationEndDate      DateTime?       @db.Date
   confirmationDate      DateTime?       @db.Date

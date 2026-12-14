@@ -14,7 +14,7 @@ export class DashboardService {
     let departmentId = query.departmentId;
     if (user.role === 'MANAGER') {
       if (!user.departmentId) {
-        throw new ForbiddenException('Manager has no assigned department');
+        throw new ForbiddenException('You are not assigned to a department');
       }
       departmentId = user.departmentId;
     }

@@ -32,7 +32,7 @@ export class SeparationsService {
 
     if (user.role === 'MANAGER') {
       if (!user.departmentId) {
-        throw new ForbiddenException('Manager is not assigned to any department');
+        throw new ForbiddenException('You are not assigned to a department');
       }
       where.employee = { departmentId: user.departmentId };
     } else if (query.departmentId) {
@@ -148,11 +148,11 @@ export class SeparationsService {
     });
 
     if (!separation || separation.cancelledAt) {
-      throw new NotFoundException(`Separation with id ${id} not found`);
+      throw new NotFoundException(`Exit record not found`);
     }
 
     if (user.role === 'MANAGER' && separation.employee.departmentId !== user.departmentId) {
-      throw new ForbiddenException('Access denied: You can only view separations in your department');
+      throw new ForbiddenException('You can only view exit records in your own department');
     }
 
     return separation;
@@ -165,28 +165,30 @@ export class SeparationsService {
     });
 
     if (!employee) {
-      throw new NotFoundException(`Employee with id ${dto.employeeId} not found`);
+      throw new NotFoundException(`Employee not found`);
     }
 
     // Business rule: "A RESIGNED employee cannot get a second separation."
     if (employee.status === EmployeeStatus.RESIGNED || (employee.separation && !employee.separation.cancelledAt)) {
-      throw new ConflictException('Employee has already resigned and cannot receive a second separation');
+      throw new ConflictException('This employee already has an exit record');
     }
 
     const resignationDate = parseDateOnly(dto.resignationDate);
     const lastWorkingDate = parseDateOnly(dto.lastWorkingDate);
 
     if (!resignationDate || !lastWorkingDate) {
-      throw new BadRequestException('Invalid resignationDate or lastWorkingDate');
+      throw new BadRequestException('Please enter a valid resignation date and last working day');
     }
 
     // Business rule: "resignationDate >= joiningDate; lastWorkingDate >= resignationDate."
     if (resignationDate < employee.joiningDate) {
-      throw new BadRequestException('resignationDate cannot be before employee joiningDate');
+      throw new BadRequestException(
+        'The resignation date cannot be before the employee joining date',
+      );
     }
 
     if (lastWorkingDate < resignationDate) {
-      throw new BadRequestException('lastWorkingDate cannot be before resignationDate');
+      throw new BadRequestException('The last working day cannot be before the resignation date');
     }
 
     // Compute noticeDays & serviceDays
@@ -202,7 +204,7 @@ export class SeparationsService {
         where: { id: dto.reasonCategoryId },
       });
       if (!category) {
-        throw new NotFoundException(`Reason category with id ${dto.reasonCategoryId} not found`);
+        throw new NotFoundException(`Exit reason not found`);
       }
 
       // If existing cancelled separation, delete or update it, or create new
@@ -277,18 +279,20 @@ export class SeparationsService {
     });
 
     if (!existing || existing.cancelledAt) {
-      throw new NotFoundException(`Separation with id ${id} not found`);
+      throw new NotFoundException(`Exit record not found`);
     }
 
     const resignationDate = (dto.resignationDate ? parseDateOnly(dto.resignationDate) : null) ?? existing.resignationDate;
     const lastWorkingDate = (dto.lastWorkingDate ? parseDateOnly(dto.lastWorkingDate) : null) ?? existing.lastWorkingDate;
 
     if (resignationDate && resignationDate < existing.employee.joiningDate) {
-      throw new BadRequestException('resignationDate cannot be before employee joiningDate');
+      throw new BadRequestException(
+        'The resignation date cannot be before the employee joining date',
+      );
     }
 
     if (resignationDate && lastWorkingDate && lastWorkingDate < resignationDate) {
-      throw new BadRequestException('lastWorkingDate cannot be before resignationDate');
+      throw new BadRequestException('The last working day cannot be before the resignation date');
     }
 
     const noticeDays = (resignationDate && lastWorkingDate) ? calculateDaysBetween(resignationDate, lastWorkingDate) : existing.noticeDays;
@@ -352,7 +356,7 @@ export class SeparationsService {
 
   async cancel(id: string, reason: string, user: CurrentUserPayload) {
     if (!reason || !reason.trim()) {
-      throw new BadRequestException('Cancellation reason is required');
+      throw new BadRequestException('Please enter a reason');
     }
 
     const separation = await this.prisma.separation.findUnique({
@@ -361,7 +365,7 @@ export class SeparationsService {
     });
 
     if (!separation || separation.cancelledAt) {
-      throw new NotFoundException(`Separation with id ${id} not found`);
+      throw new NotFoundException(`Exit record not found`);
     }
 
     // Business rule: "Deleting (cancelling) it requires a reason, sets status ACTIVE, is audited."

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { cn } from '@/lib/utils';
+import { friendlyLabel } from '@/lib/labels';
 import { StatusBadge } from '@/components/ui/status-badge';
 
 interface SidebarProps {
@@ -41,7 +42,7 @@ export function Sidebar({
   const navItems = [
     { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
     { label: 'Employees', href: '/employees', icon: Users },
-    { label: 'Separations', href: '/separations', icon: UserX },
+    { label: 'Exits', href: '/separations', icon: UserX },
     ...(hasRole('ADMIN', 'HR')
       ? [{ label: 'Import Excel', href: '/imports', icon: FileSpreadsheet }]
       : []),
@@ -50,8 +51,8 @@ export function Sidebar({
 
   const adminItems = [
     { label: 'Users', href: '/admin/users', icon: Shield },
-    { label: 'Lookups', href: '/admin/lookups', icon: Layers },
-    { label: 'Audit Logs', href: '/admin/audit-log', icon: FileText },
+    { label: 'Manage Lists', href: '/admin/lookups', icon: Layers },
+    { label: 'Activity Log', href: '/admin/audit-log', icon: FileText },
   ];
 
   const isActive = (href: string) => {
@@ -97,7 +98,7 @@ export function Sidebar({
                   SunsetHR
                 </span>
                 <span className="text-[10px] text-gray-400 font-medium tracking-wider uppercase truncate">
-                  Employee Register
+                  Employee Records
                 </span>
               </div>
             )}
@@ -217,7 +218,7 @@ export function Sidebar({
           <div className="p-3 border-t border-gray-200 bg-gray-50">
             <div className={cn('flex items-center gap-3', isCollapsed ? 'justify-center' : '')}>
               <div
-                title={isCollapsed ? `${user.name} (${user.role})` : undefined}
+                title={isCollapsed ? `${user.name} (${friendlyLabel(user.role)})` : undefined}
                 className="w-8 h-8 shrink-0 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-medium text-xs"
               >
                 {user.name.charAt(0).toUpperCase()}

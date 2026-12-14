@@ -83,7 +83,7 @@ function SeparationFormContent() {
     }
 
     if (!reasonCategoryId) {
-      setError('Please select a reason category');
+      setError('Please select an exit reason');
       return;
     }
 
@@ -127,7 +127,7 @@ function SeparationFormContent() {
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
-        setError('Failed to record separation');
+        setError('Could not record the exit');
       }
     } finally {
       setIsSubmitting(false);
@@ -137,8 +137,8 @@ function SeparationFormContent() {
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <PageHeader
-        title="Record Employee Separation / Resignation"
-        description="Initiating separation sets the employee status to RESIGNED and auto-calculates notice and service durations."
+        title="Record an Employee Exit"
+        description="Recording an exit marks the employee as Left and calculates notice and time worked automatically."
       />
 
       {error && (
@@ -161,7 +161,7 @@ function SeparationFormContent() {
             <select
               value={selectedEmployeeId}
               onChange={(e) => setSelectedEmployeeId(e.target.value)}
-              className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
+              className="w-full h-11 px-3 text-base sm:text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
             >
               <option value="">Choose an employee...</option>
               {activeEmployees.map((emp) => (
@@ -188,7 +188,7 @@ function SeparationFormContent() {
                 </span>
               </div>
               <div>
-                <span className="text-gray-400 block text-[11px]">Designation</span>
+                <span className="text-gray-400 block text-[11px]">Job Title</span>
                 <span className="text-gray-800 block mt-0.5">
                   {selectedEmployee.designation?.name || '—'}
                 </span>
@@ -206,33 +206,33 @@ function SeparationFormContent() {
         {/* 2. Dates & Computed Durations */}
         <div className="bg-white rounded-md border border-gray-200 p-5 space-y-4">
           <h3 className="text-sm font-semibold text-gray-900 border-b border-gray-100 pb-2">
-            Dates & Live Calculations
+            Dates & Automatic Totals
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">
-                Resignation Notice Date *
+                Resignation Date *
               </label>
               <input
                 type="date"
                 required
                 value={resignationDate}
                 onChange={(e) => setResignationDate(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
+                className="w-full h-11 px-3 text-base sm:text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
               />
             </div>
 
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">
-                Last Working Date *
+                Last Working Day *
               </label>
               <input
                 type="date"
                 required
                 value={lastWorkingDate}
                 onChange={(e) => setLastWorkingDate(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
+                className="w-full h-11 px-3 text-base sm:text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
               />
             </div>
           </div>
@@ -245,7 +245,7 @@ function SeparationFormContent() {
               </div>
               <div>
                 <span className="text-[11px] text-gray-500 block uppercase font-medium">
-                  Notice Days (Computed)
+                  Notice Days (calculated)
                 </span>
                 <span className="text-base font-semibold text-gray-900 block mt-0.5">
                   {noticeDays} day(s)
@@ -259,7 +259,7 @@ function SeparationFormContent() {
               </div>
               <div>
                 <span className="text-[11px] text-gray-500 block uppercase font-medium">
-                  Total Service Length
+                  Total Time Worked
                 </span>
                 <span className="text-base font-semibold text-gray-900 block mt-0.5">
                   {serviceDays} day(s)
@@ -269,45 +269,45 @@ function SeparationFormContent() {
           </div>
         </div>
 
-        {/* 3. Reason & Clearance Details */}
+        {/* 3. Exit Reason & Handover Details */}
         <div className="bg-white rounded-md border border-gray-200 p-5 space-y-4">
           <h3 className="text-sm font-semibold text-gray-900 border-b border-gray-100 pb-2">
-            Classification & Clearance
+            Exit Reason & Handover
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">
-                Separation Type *
+                Exit Type *
               </label>
               <select
                 value={separationType}
                 onChange={(e) => setSeparationType(e.target.value as any)}
-                className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
+                className="w-full h-11 px-3 text-base sm:text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
               >
-                <option value="RESIGNATION">RESIGNATION</option>
-                <option value="TERMINATION">TERMINATION</option>
-                <option value="CONTRACT_END">CONTRACT_END</option>
-                <option value="RETIREMENT">RETIREMENT</option>
-                <option value="ABSCONDING">ABSCONDING</option>
-                <option value="DEATH">DEATH</option>
-                <option value="OTHER">OTHER</option>
+                <option value="RESIGNATION">Resigned</option>
+                <option value="TERMINATION">Terminated</option>
+                <option value="CONTRACT_END">Contract ended</option>
+                <option value="RETIREMENT">Retired</option>
+                <option value="ABSCONDING">Left without notice</option>
+                <option value="DEATH">Passed away</option>
+                <option value="OTHER">Other</option>
               </select>
             </div>
 
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">
-                Reason Category *
+                Exit Reason *
               </label>
               <select
                 value={reasonCategoryId}
                 onChange={(e) => setReasonCategoryId(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
+                className="w-full h-11 px-3 text-base sm:text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
               >
-                <option value="">Select Reason Category</option>
-                {reasonCategories.map((rc) => (
+                <option value="">Select Exit Reason</option>
+                {reasonCategories.filter((rc) => rc.isActive !== false).map((rc) => (
                   <option key={rc.id} value={rc.id}>
-                    {rc.name} ({rc.isVoluntary ? 'Voluntary' : 'Involuntary'})
+                    {rc.name} ({rc.isVoluntary ? 'Employee’s choice' : 'Company decision'})
                   </option>
                 ))}
               </select>
@@ -315,39 +315,40 @@ function SeparationFormContent() {
 
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-gray-700 mb-1">
-                Detailed Reason Notes
+                More Details
               </label>
               <textarea
                 rows={2}
                 value={reasonDetail}
                 onChange={(e) => setReasonDetail(e.target.value)}
                 placeholder="Specific context or employee feedback..."
-                className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
+                className="w-full px-3 py-2.5 text-base sm:text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
               />
             </div>
 
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">
-                Clearance Status
+                Handover Status
               </label>
               <select
                 value={clearanceStatus}
                 onChange={(e) => setClearanceStatus(e.target.value as any)}
-                className="w-full px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
+                className="w-full h-11 px-3 text-base sm:text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
               >
-                <option value="PENDING">PENDING</option>
-                <option value="IN_PROGRESS">IN_PROGRESS</option>
-                <option value="DONE">DONE</option>
+                <option value="PENDING">Pending</option>
+                <option value="IN_PROGRESS">In progress</option>
+                <option value="DONE">Done</option>
               </select>
             </div>
 
             {!isRestricted && (
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">
-                  Final Settlement Amount (BDT)
+                  Final Pay Amount (BDT)
                 </label>
                 <input
                   type="text"
+                  inputMode="decimal"
                   value={finalSettlementAmount}
                   onChange={(e) => setFinalSettlementAmount(e.target.value)}
                   placeholder="0.00"
@@ -364,7 +365,7 @@ function SeparationFormContent() {
                   onChange={(e) => setRehireEligible(e.target.checked)}
                   className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-600"
                 />
-                <span>Eligible for future rehire</span>
+                <span>Can be hired again</span>
               </label>
 
               <label className="flex items-center gap-2 text-xs text-gray-700 cursor-pointer">
@@ -374,14 +375,14 @@ function SeparationFormContent() {
                   onChange={(e) => setExitInterviewDone(e.target.checked)}
                   className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-600"
                 />
-                <span>Exit Interview Completed</span>
+                <span>Exit interview done</span>
               </label>
             </div>
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex items-center justify-end gap-3 pt-2">
+        {/* Action Buttons (desktop) */}
+        <div className="hidden lg:flex items-center justify-end gap-3 pt-2">
           <button
             type="button"
             onClick={() => router.back()}
@@ -394,7 +395,25 @@ function SeparationFormContent() {
             disabled={isSubmitting}
             className="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-md disabled:opacity-50"
           >
-            {isSubmitting ? 'Recording...' : 'Confirm Resignation'}
+            {isSubmitting ? 'Saving...' : 'Save Exit'}
+          </button>
+        </div>
+
+        {/* Action Buttons (mobile) */}
+        <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-gray-200 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center gap-3 print:hidden">
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className="flex-1 h-12 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-700 active:bg-gray-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="flex-[2] h-12 rounded-lg bg-rose-600 text-white text-sm font-semibold active:bg-rose-700 disabled:opacity-50"
+          >
+            {isSubmitting ? 'Saving...' : 'Save Exit'}
           </button>
         </div>
       </form>
@@ -407,7 +426,7 @@ export default function NewSeparationPage() {
     <Suspense
       fallback={
         <div className="p-8 text-center text-xs text-gray-400">
-          Loading separation form...
+          Loading form...
         </div>
       }
     >

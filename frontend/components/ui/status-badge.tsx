@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
+import { friendlyLabel } from '@/lib/labels';
 
 interface StatusBadgeProps {
   status: string;
@@ -34,7 +35,7 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
         className,
       )}
     >
-      {status}
+      {friendlyLabel(status)}
     </span>
   );
 }

@@ -48,7 +48,7 @@ export class LookupsService {
   async updateDepartment(id: string, dto: UpdateDepartmentDto, userId?: string) {
     const existing = await this.prisma.department.findUnique({ where: { id } });
     if (!existing) {
-      throw new NotFoundException(`Department with id ${id} not found`);
+      throw new NotFoundException(`Department not found`);
     }
 
     if (dto.name && dto.name !== existing.name) {
@@ -78,6 +78,44 @@ export class LookupsService {
     return updated;
   }
 
+  async deleteDepartment(id: string, userId?: string) {
+    const existing = await this.prisma.department.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException(`Department not found`);
+    }
+
+    const [employees, jobTitles, users, salaryRecords] = await Promise.all([
+      this.prisma.employee.count({ where: { departmentId: id } }),
+      this.prisma.designation.count({ where: { departmentId: id } }),
+      this.prisma.user.count({ where: { departmentId: id } }),
+      this.prisma.salaryHistory.count({ where: { departmentId: id } }),
+    ]);
+
+    const usedBy: string[] = [];
+    if (employees > 0) usedBy.push(`${employees} employee(s)`);
+    if (jobTitles > 0) usedBy.push(`${jobTitles} job title(s)`);
+    if (users > 0) usedBy.push(`${users} user account(s)`);
+    if (salaryRecords > 0) usedBy.push(`${salaryRecords} salary record(s)`);
+
+    if (usedBy.length > 0) {
+      throw new ConflictException(
+        `This department is still used by ${usedBy.join(', ')}. Hide it instead of deleting.`,
+      );
+    }
+
+    await this.prisma.department.delete({ where: { id } });
+
+    await this.auditService.log({
+      userId,
+      action: 'DELETE',
+      entity: 'Department',
+      entityId: id,
+      beforeJson: existing,
+    });
+
+    return { success: true };
+  }
+
   // ================= DESIGNATIONS =================
   async getDesignations() {
     return this.prisma.designation.findMany({
@@ -98,7 +136,7 @@ export class LookupsService {
       },
     });
     if (existing) {
-      throw new ConflictException(`Designation '${dto.name}' already exists in this department`);
+      throw new ConflictException(`Job title '${dto.name}' already exists in this department`);
     }
 
     const designation = await this.prisma.designation.create({
@@ -126,7 +164,7 @@ export class LookupsService {
   async updateDesignation(id: string, dto: UpdateDesignationDto, userId?: string) {
     const existing = await this.prisma.designation.findUnique({ where: { id } });
     if (!existing) {
-      throw new NotFoundException(`Designation with id ${id} not found`);
+      throw new NotFoundException(`Job title not found`);
     }
 
     const targetDeptId = dto.departmentId !== undefined ? dto.departmentId : existing.departmentId;
@@ -141,7 +179,7 @@ export class LookupsService {
         },
       });
       if (duplicate) {
-        throw new ConflictException(`Designation '${targetName}' already exists in this department`);
+        throw new ConflictException(`Job title '${targetName}' already exists in this department`);
       }
     }
 
@@ -169,6 +207,40 @@ export class LookupsService {
     return updated;
   }
 
+  async deleteDesignation(id: string, userId?: string) {
+    const existing = await this.prisma.designation.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException(`Job title not found`);
+    }
+
+    const [employees, salaryRecords] = await Promise.all([
+      this.prisma.employee.count({ where: { designationId: id } }),
+      this.prisma.salaryHistory.count({ where: { designationId: id } }),
+    ]);
+
+    const usedBy: string[] = [];
+    if (employees > 0) usedBy.push(`${employees} employee(s)`);
+    if (salaryRecords > 0) usedBy.push(`${salaryRecords} salary record(s)`);
+
+    if (usedBy.length > 0) {
+      throw new ConflictException(
+        `This job title is still used by ${usedBy.join(', ')}. Hide it instead of deleting.`,
+      );
+    }
+
+    await this.prisma.designation.delete({ where: { id } });
+
+    await this.auditService.log({
+      userId,
+      action: 'DELETE',
+      entity: 'Designation',
+      entityId: id,
+      beforeJson: existing,
+    });
+
+    return { success: true };
+  }
+
   // ================= REASON CATEGORIES =================
   async getReasonCategories() {
     return this.prisma.reasonCategory.findMany({
@@ -181,7 +253,7 @@ export class LookupsService {
       where: { name: dto.name },
     });
     if (existing) {
-      throw new ConflictException(`Reason category '${dto.name}' already exists`);
+      throw new ConflictException(`Exit reason '${dto.name}' already exists`);
     }
 
     const category = await this.prisma.reasonCategory.create({
@@ -206,13 +278,13 @@ export class LookupsService {
   async updateReasonCategory(id: string, dto: UpdateReasonCategoryDto, userId?: string) {
     const existing = await this.prisma.reasonCategory.findUnique({ where: { id } });
     if (!existing) {
-      throw new NotFoundException(`Reason category with id ${id} not found`);
+      throw new NotFoundException(`Exit reason not found`);
     }
 
     if (dto.name && dto.name !== existing.name) {
       const nameExists = await this.prisma.reasonCategory.findUnique({ where: { name: dto.name } });
       if (nameExists) {
-        throw new ConflictException(`Reason category '${dto.name}' already exists`);
+        throw new ConflictException(`Exit reason '${dto.name}' already exists`);
       }
     }
 
@@ -235,5 +307,34 @@ export class LookupsService {
     });
 
     return updated;
+  }
+
+  async deleteReasonCategory(id: string, userId?: string) {
+    const existing = await this.prisma.reasonCategory.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException(`Exit reason not found`);
+    }
+
+    const exitRecords = await this.prisma.separation.count({
+      where: { reasonCategoryId: id },
+    });
+
+    if (exitRecords > 0) {
+      throw new ConflictException(
+        `This exit reason is still used by ${exitRecords} exit record(s). Hide it instead of deleting.`,
+      );
+    }
+
+    await this.prisma.reasonCategory.delete({ where: { id } });
+
+    await this.auditService.log({
+      userId,
+      action: 'DELETE',
+      entity: 'ReasonCategory',
+      entityId: id,
+      beforeJson: existing,
+    });
+
+    return { success: true };
   }
 }

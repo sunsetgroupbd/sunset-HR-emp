@@ -20,6 +20,7 @@ import { MoneyText } from '@/components/ui/money-text';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useAuth } from '@/context/auth-context';
+import { friendlyLabel } from '@/lib/labels';
 import { formatDurationDays } from '@/lib/utils';
 import {
   User,
@@ -127,7 +128,7 @@ export default function EmployeeProfilePage() {
       setNewSalary('');
       setSalaryRemarks('');
     } catch (err: any) {
-      setSalaryError(err.message || 'Failed to apply salary change');
+      setSalaryError(err.message || 'Could not save the salary change');
     }
   };
 
@@ -146,7 +147,7 @@ export default function EmployeeProfilePage() {
       setIsCancelDialogOpen(false);
       setCancelReason('');
     } catch (err: any) {
-      alert(err.message || 'Failed to cancel separation');
+      alert(err.message || 'Could not undo this exit');
     }
   };
 
@@ -171,10 +172,10 @@ export default function EmployeeProfilePage() {
       {/* Printable Header for physical B&W paper printouts */}
       <PrintHeader
         title={`Employee Profile: ${employee.fullName}`}
-        subtitle={`Employee ID: ${employee.employeeCode} • ${employee.department?.name || 'Department N/A'} • ${employee.designation?.name || 'Designation N/A'}`}
+        subtitle={`Employee ID: ${employee.employeeCode} • ${employee.department?.name || 'No department'} • ${employee.designation?.name || 'No job title'}`}
         meta={[
-          { label: 'Status', value: employee.status },
-          { label: 'Employment Type', value: employee.employmentType },
+          { label: 'Status', value: friendlyLabel(employee.status) },
+          { label: 'Job Type', value: friendlyLabel(employee.employmentType) },
           { label: 'Joined', value: employee.joiningDate },
           { label: 'Phone', value: employee.phone },
         ]}
@@ -191,7 +192,7 @@ export default function EmployeeProfilePage() {
       <div className="no-print">
         <PageHeader
           title={`${employee.fullName} (${employee.employeeCode})`}
-          description={`${employee.designation?.name || 'No designation'} • ${
+          description={`${employee.designation?.name || 'No job title'} • ${
             employee.department?.name || 'No department'
           }`}
           actions={
@@ -203,7 +204,7 @@ export default function EmployeeProfilePage() {
                 className="px-3 py-1.5 rounded-md border border-gray-300 text-xs font-semibold text-gray-900 bg-white hover:bg-gray-50 flex items-center gap-1.5 shadow-sm"
               >
                 <Printer className="w-3.5 h-3.5" />
-                Print Dossier
+                Print
               </button>
               {hasRole('ADMIN', 'HR') && (
                 <>
@@ -218,7 +219,7 @@ export default function EmployeeProfilePage() {
                       href={`/separations/new?employeeId=${employee.id}`}
                       className="px-3 py-1.5 rounded-md bg-rose-600 hover:bg-rose-700 text-xs font-medium text-white"
                     >
-                      Resign Employee
+                      Record Exit
                     </Link>
                   )}
                 </>
@@ -236,8 +237,8 @@ export default function EmployeeProfilePage() {
             ...(!isRestricted
               ? [{ key: 'salary', label: 'Salary History', icon: History }]
               : []),
-            { key: 'separation', label: 'Separation & Exit', icon: UserX },
-            { key: 'audit', label: 'Audit Trail', icon: FileText },
+            { key: 'separation', label: 'Exit Details', icon: UserX },
+            { key: 'audit', label: 'History', icon: FileText },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.key;
@@ -319,25 +320,27 @@ export default function EmployeeProfilePage() {
                 </dd>
               </div>
               <div>
-                <dt className="text-gray-400">Designation</dt>
+                <dt className="text-gray-400">Job Title</dt>
                 <dd className="font-medium text-gray-900 mt-0.5">
                   {employee.designation?.name || '—'}
                 </dd>
               </div>
               <div>
-                <dt className="text-gray-400">Employment Type</dt>
-                <dd className="text-gray-900 mt-0.5">{employee.employmentType}</dd>
+                <dt className="text-gray-400">Job Type</dt>
+                <dd className="text-gray-900 mt-0.5">{friendlyLabel(employee.employmentType)}</dd>
               </div>
               <div>
                 <dt className="text-gray-400">Grade</dt>
                 <dd className="text-gray-900 mt-0.5">{employee.grade || '—'}</dd>
               </div>
-              <div>
-                <dt className="text-gray-400">Recruitment Date</dt>
-                <dd className="text-gray-900 mt-0.5">
-                  <DateText date={employee.recruitmentDate} />
-                </dd>
-              </div>
+              {employee.recruitmentDate && (
+                <div>
+                  <dt className="text-gray-400">Interview Date</dt>
+                  <dd className="text-gray-900 mt-0.5">
+                    <DateText date={employee.recruitmentDate} />
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt className="text-gray-400">Joining Date</dt>
                 <dd className="font-medium text-gray-900 mt-0.5">
@@ -364,7 +367,7 @@ export default function EmployeeProfilePage() {
             <div className="bg-white rounded-md border border-gray-200 p-5 space-y-4 sm:col-span-2">
               <h3 className="text-sm font-semibold text-gray-900 border-b border-gray-100 pb-2 flex items-center gap-2">
                 <CreditCard className="w-4 h-4 text-indigo-600" />
-                Compensation & Banking Details
+                Salary & Bank Details
               </h3>
               <dl className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-3 text-xs">
                 <div>
@@ -392,7 +395,7 @@ export default function EmployeeProfilePage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-gray-900">
-              Salary History & Promotion Timeline
+              Salary Changes
             </h3>
             {hasRole('ADMIN', 'HR') && (
               <button
@@ -405,14 +408,14 @@ export default function EmployeeProfilePage() {
             )}
           </div>
 
-          <div className="bg-white rounded-md border border-gray-200 overflow-hidden shadow-xs">
+          <div className="bg-white rounded-md border border-gray-200 shadow-xs overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 font-medium">
                 <tr>
                   <th className="py-2.5 px-4">Effective Date</th>
                   <th className="py-2.5 px-4">New Salary</th>
                   <th className="py-2.5 px-4">Change Type</th>
-                  <th className="py-2.5 px-4">Department & Role</th>
+                  <th className="py-2.5 px-4">Department & Job Title</th>
                   <th className="py-2.5 px-4">Remarks</th>
                 </tr>
               </thead>
@@ -444,7 +447,7 @@ export default function EmployeeProfilePage() {
       {activeTab === 'separation' && (
         <div className="bg-white rounded-md border border-gray-200 p-6 space-y-4">
           <h3 className="text-sm font-semibold text-gray-900 border-b border-gray-100 pb-2">
-            Separation Details
+            Exit Details
           </h3>
 
           {employee.status === 'RESIGNED' ? (
@@ -457,19 +460,19 @@ export default function EmployeeProfilePage() {
                   </span>
                 </div>
                 <div>
-                  <span className="text-gray-400 block">Last Working Date</span>
+                  <span className="text-gray-400 block">Last Working Day</span>
                   <span className="font-medium text-gray-900 block mt-0.5">
                     <DateText date={separationData?.lastWorkingDate} />
                   </span>
                 </div>
                 <div>
-                  <span className="text-gray-400 block">Notice Period Served</span>
+                  <span className="text-gray-400 block">Notice Served</span>
                   <span className="font-semibold text-gray-900 block mt-0.5">
                     {separationData?.noticeDays ?? '—'} day(s)
                   </span>
                 </div>
                 <div>
-                  <span className="text-gray-400 block">Total Service Length</span>
+                  <span className="text-gray-400 block">Total Time Worked</span>
                   <span className="font-semibold text-gray-900 block mt-0.5">
                     {separationData?.serviceDays && separationData.serviceDays >= 0 ? (
                       <>
@@ -484,32 +487,32 @@ export default function EmployeeProfilePage() {
                   </span>
                 </div>
                 <div>
-                  <span className="text-gray-400 block">Separation Type</span>
+                  <span className="text-gray-400 block">Exit Type</span>
                   <span className="font-medium text-gray-900 block mt-0.5">
-                    {separationData?.separationType || '—'}
+                    {friendlyLabel(separationData?.separationType)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-gray-400 block">Reason Category</span>
+                  <span className="text-gray-400 block">Exit Reason</span>
                   <span className="font-medium text-gray-900 block mt-0.5">
                     {separationData?.reasonCategory?.name || '—'}
                   </span>
                 </div>
                 <div className="sm:col-span-2">
-                  <span className="text-gray-400 block">Reason Detail</span>
+                  <span className="text-gray-400 block">More Details</span>
                   <span className="text-gray-900 block mt-0.5">
                     {separationData?.reasonDetail || '—'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-gray-400 block">Clearance Status</span>
+                  <span className="text-gray-400 block">Handover Status</span>
                   <span className="block mt-0.5">
                     <StatusBadge status={separationData?.clearanceStatus || 'PENDING'} />
                   </span>
                 </div>
                 {!isRestricted && (
                   <div>
-                    <span className="text-gray-400 block">Final Settlement Amount</span>
+                    <span className="text-gray-400 block">Final Pay</span>
                     <span className="font-medium text-gray-900 block mt-0.5">
                       <MoneyText amount={separationData?.finalSettlementAmount} />
                     </span>
@@ -524,7 +527,7 @@ export default function EmployeeProfilePage() {
                     onClick={() => setIsCancelDialogOpen(true)}
                     className="px-3.5 py-1.5 rounded-md border border-rose-300 text-xs font-medium text-rose-700 bg-white hover:bg-rose-50"
                   >
-                    Cancel Separation (Restore to ACTIVE)
+                    Undo This Exit (Make Active Again)
                   </button>
                 </div>
               )}
@@ -532,7 +535,7 @@ export default function EmployeeProfilePage() {
           ) : (
             <div className="text-center py-8">
               <p className="text-xs text-gray-500 mb-4">
-                This employee is currently in <span className="font-semibold text-emerald-600">ACTIVE</span> status.
+                This employee is currently <span className="font-semibold text-emerald-600">Active</span>.
               </p>
               {hasRole('ADMIN', 'HR') && (
                 <Link
@@ -540,7 +543,7 @@ export default function EmployeeProfilePage() {
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-xs font-medium text-white"
                 >
                   <UserX className="w-3.5 h-3.5" />
-                  Initiate Separation / Resignation
+                  Record an Exit
                 </Link>
               )}
             </div>
@@ -550,13 +553,13 @@ export default function EmployeeProfilePage() {
 
       {/* TAB 4: AUDIT TRAIL */}
       {activeTab === 'audit' && (
-        <div className="bg-white rounded-md border border-gray-200 overflow-hidden shadow-xs">
+        <div className="bg-white rounded-md border border-gray-200 shadow-xs overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 font-medium">
               <tr>
-                <th className="py-2.5 px-4">Timestamp</th>
+                <th className="py-2.5 px-4">Date & Time</th>
                 <th className="py-2.5 px-4">Action</th>
-                <th className="py-2.5 px-4">Performed By</th>
+                <th className="py-2.5 px-4">Done By</th>
                 <th className="py-2.5 px-4">Details</th>
               </tr>
             </thead>
@@ -570,7 +573,7 @@ export default function EmployeeProfilePage() {
                     <StatusBadge status={log.action} />
                   </td>
                   <td className="py-2.5 px-4 text-gray-700">
-                    {log.user?.name || 'System / Batch'} ({log.user?.role || 'AUTO'})
+                    {log.user?.name || 'System'} ({friendlyLabel(log.user?.role)})
                   </td>
                   <td className="py-2.5 px-4 text-gray-500 font-mono text-[11px] max-w-xs truncate">
                     {log.afterJson ? JSON.stringify(log.afterJson) : '—'}
@@ -580,7 +583,7 @@ export default function EmployeeProfilePage() {
               {auditLogs.length === 0 && (
                 <tr>
                   <td colSpan={4} className="py-8 text-center text-gray-400">
-                    No audit records available
+                    No history yet
                   </td>
                 </tr>
               )}
@@ -591,13 +594,13 @@ export default function EmployeeProfilePage() {
 
       {/* DIALOG: Add Salary Change */}
       {isSalaryDialogOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white rounded-md border border-gray-200 shadow-sm p-6">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-gray-900/40 backdrop-blur-xs">
+          <div className="w-full max-w-md max-h-[92vh] overflow-y-auto bg-white rounded-t-2xl sm:rounded-md border border-gray-200 shadow-sm p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
             <h3 className="text-base font-semibold text-gray-900">
-              Record Salary Change / Increment
+              Add a Salary Change
             </h3>
             <p className="text-xs text-gray-500 mt-1">
-              Effective date cannot be before the latest salary change record.
+              The date cannot be earlier than the last salary change.
             </p>
 
             {salaryError && (
@@ -643,10 +646,10 @@ export default function EmployeeProfilePage() {
                   onChange={(e) => setChangeType(e.target.value)}
                   className="w-full px-3 py-1.5 rounded border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
                 >
-                  <option value="INCREMENT">INCREMENT</option>
-                  <option value="PROMOTION">PROMOTION</option>
-                  <option value="TRANSFER">TRANSFER</option>
-                  <option value="CORRECTION">CORRECTION</option>
+                  <option value="INCREMENT">Salary increase</option>
+                  <option value="PROMOTION">Promotion</option>
+                  <option value="TRANSFER">Transfer</option>
+                  <option value="CORRECTION">Correction</option>
                 </select>
               </div>
 
@@ -660,7 +663,7 @@ export default function EmployeeProfilePage() {
                   className="w-full px-3 py-1.5 rounded border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
                 >
                   <option value="">Keep Current ({employee.department?.name})</option>
-                  {departments.map((d) => (
+                  {departments.filter((d) => d.isActive !== false).map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.name}
                     </option>
@@ -670,7 +673,7 @@ export default function EmployeeProfilePage() {
 
               <div>
                 <label className="block text-gray-700 font-medium mb-1">
-                  Designation (Optional)
+                  Job Title (Optional)
                 </label>
                 <select
                   value={salaryChangeDesig}
@@ -678,7 +681,7 @@ export default function EmployeeProfilePage() {
                   className="w-full px-3 py-1.5 rounded border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
                 >
                   <option value="">Keep Current ({employee.designation?.name})</option>
-                  {designations.map((des) => (
+                  {designations.filter((des) => des.isActive !== false).map((des) => (
                     <option key={des.id} value={des.id}>
                       {des.name}
                     </option>
@@ -711,7 +714,7 @@ export default function EmployeeProfilePage() {
                   type="submit"
                   className="px-3.5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-medium"
                 >
-                  Apply Change
+                  Save Change
                 </button>
               </div>
             </form>
@@ -719,26 +722,26 @@ export default function EmployeeProfilePage() {
         </div>
       )}
 
-      {/* DIALOG: Cancel Separation */}
+      {/* DIALOG: Undo Exit */}
       <ConfirmDialog
         isOpen={isCancelDialogOpen}
-        title="Cancel Separation"
-        description="Are you sure you want to cancel this resignation record? The employee will be restored back to ACTIVE status and this action will be permanently audited."
-        confirmLabel="Cancel Separation"
+        title="Undo this exit?"
+        description="The employee will be marked Active again and the exit record will be removed. This is saved in the activity log."
+        confirmLabel="Yes, Undo Exit"
         isDestructive={true}
         onCancel={() => setIsCancelDialogOpen(false)}
         onConfirm={handleCancelSeparation}
       >
         <div className="mt-3">
           <label className="block text-xs font-medium text-gray-700 mb-1">
-            Reason for Cancellation *
+            Reason for Undoing This Exit *
           </label>
           <input
             type="text"
             required
             value={cancelReason}
             onChange={(e) => setCancelReason(e.target.value)}
-            placeholder="e.g. Resignation withdrawn and approved by CEO"
+            placeholder="e.g. Resignation was withdrawn and approved by the CEO"
             className="w-full px-3 py-1.5 text-xs rounded border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600"
           />
         </div>

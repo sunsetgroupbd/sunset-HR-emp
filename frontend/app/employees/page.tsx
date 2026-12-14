@@ -18,6 +18,7 @@ import { DateText } from '@/components/ui/date-text';
 import { MoneyText } from '@/components/ui/money-text';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useAuth } from '@/context/auth-context';
+import { friendlyLabel } from '@/lib/labels';
 import {
   Search,
   Plus,
@@ -99,7 +100,7 @@ export default function EmployeesListPage() {
       queryClient.invalidateQueries({ queryKey: ['employees'] });
       setEditingRowId(null);
     } catch (err: any) {
-      alert(err.message || 'Failed to update employee');
+      alert(err.message || 'Could not update the employee');
     } finally {
       setIsSaving(false);
     }
@@ -153,8 +154,8 @@ export default function EmployeesListPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Employees Register"
-        description="Search, view, manage, and filter active and resigned employee records."
+        title="Employees"
+        description="Search, view and manage current and past employees."
         actions={
           <div className="flex items-center gap-2">
             {hasRole('ADMIN') && (
@@ -208,7 +209,7 @@ export default function EmployeesListPage() {
                 setQ(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search by code, name, phone, email, NID..."
+              placeholder="Search by code, name, phone, email or national ID..."
               className="w-full pl-9 pr-3 py-1.5 text-xs rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
             />
           </div>
@@ -240,8 +241,8 @@ export default function EmployeesListPage() {
             className="text-xs bg-white border border-gray-300 rounded-md px-2.5 py-1.5 text-gray-700 focus:outline-none focus:ring-1 focus:ring-indigo-600"
           >
             <option value="">All Statuses</option>
-            <option value="ACTIVE">ACTIVE</option>
-            <option value="RESIGNED">RESIGNED</option>
+            <option value="ACTIVE">Active</option>
+            <option value="RESIGNED">Left</option>
           </select>
 
           {/* Employment Type */}
@@ -253,12 +254,12 @@ export default function EmployeesListPage() {
             }}
             className="text-xs bg-white border border-gray-300 rounded-md px-2.5 py-1.5 text-gray-700 focus:outline-none focus:ring-1 focus:ring-indigo-600"
           >
-            <option value="">All Types</option>
-            <option value="PERMANENT">PERMANENT</option>
-            <option value="PROBATION">PROBATION</option>
-            <option value="CONTRACT">CONTRACT</option>
-            <option value="PART_TIME">PART_TIME</option>
-            <option value="INTERN">INTERN</option>
+            <option value="">All Job Types</option>
+            <option value="PERMANENT">Permanent</option>
+            <option value="PROBATION">Probation</option>
+            <option value="CONTRACT">Contract</option>
+            <option value="PART_TIME">Part-time</option>
+            <option value="INTERN">Intern</option>
           </select>
         </div>
       </div>
@@ -284,8 +285,8 @@ export default function EmployeesListPage() {
                 >
                   Name
                 </th>
-                <th className="py-3 px-4">Department & Role</th>
-                <th className="py-3 px-4">Type</th>
+                <th className="py-3 px-4">Job & Department</th>
+                <th className="py-3 px-4">Job Type</th>
                 <th
                   onClick={() => handleSort('joiningDate')}
                   className="py-3 px-4 cursor-pointer hover:text-gray-900 select-none"
@@ -350,14 +351,14 @@ export default function EmployeesListPage() {
                           onChange={(e) => setEditDesigId(e.target.value)}
                           className="w-full text-[11px] px-1.5 py-0.5 border border-gray-300 rounded bg-white"
                         >
-                          <option value="">Select Designation</option>
+                          <option value="">Select Job Title</option>
                           {designations.map((des) => (
                             <option key={des.id} value={des.id}>{des.name}</option>
                           ))}
                         </select>
                       </td>
                       <td className="py-2 px-3">
-                        <div className="text-gray-700 font-medium text-xs mb-1">{emp.employmentType}</div>
+                        <div className="text-gray-700 font-medium text-xs mb-1">{friendlyLabel(emp.employmentType)}</div>
                         <label className="block text-[10px] text-gray-500 font-medium mb-0.5">Contract End</label>
                         <input
                           type="date"
@@ -378,13 +379,13 @@ export default function EmployeesListPage() {
                           />
                         </div>
                         <div>
-                          <label className="block text-[10px] text-rose-600 font-medium mb-0.5">Exit / Separation</label>
+                          <label className="block text-[10px] text-rose-600 font-medium mb-0.5">Exit Date</label>
                           <input
                             type="date"
                             value={editExitDate}
                             onChange={(e) => setEditExitDate(e.target.value)}
                             className="w-full text-[11px] px-1.5 py-0.5 border border-rose-300 rounded bg-rose-50/40 text-rose-900"
-                            title="Exit / Separation Date"
+                            title="Exit Date"
                           />
                         </div>
                       </td>
@@ -445,7 +446,7 @@ export default function EmployeesListPage() {
                       </div>
                     </td>
                     <td className="py-3 px-4">
-                      <div className="text-gray-600 font-medium">{emp.employmentType}</div>
+                      <div className="text-gray-600 font-medium">{friendlyLabel(emp.employmentType)}</div>
                       {emp.contractEndDate && (
                         <div className="text-[11px] text-amber-700 mt-0.5">
                           End: <DateText date={emp.contractEndDate} />

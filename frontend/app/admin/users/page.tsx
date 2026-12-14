@@ -58,7 +58,7 @@ export default function AdminUsersPage() {
       setEmail('');
       setPassword('');
     } catch (err: any) {
-      setError(err.message || 'Failed to create user');
+      setError(err.message || 'Could not add the user');
     }
   };
 
@@ -72,11 +72,11 @@ export default function AdminUsersPage() {
         method: 'POST',
         body: JSON.stringify({ newPassword }),
       });
-      alert('Password reset successfully');
+      alert('Password changed successfully');
       setIsResetModalOpen(false);
       setNewPassword('');
     } catch (err: any) {
-      setError(err.message || 'Failed to reset password');
+      setError(err.message || 'Could not change the password');
     }
   };
 
@@ -88,7 +88,7 @@ export default function AdminUsersPage() {
       });
       queryClient.invalidateQueries({ queryKey: ['users'] });
     } catch (err: any) {
-      alert(err.message || 'Failed to update user');
+      alert(err.message || 'Could not update the user');
     }
   };
 
@@ -101,35 +101,35 @@ export default function AdminUsersPage() {
       queryClient.invalidateQueries({ queryKey: ['users'] });
       setUserToDelete(null);
     } catch (err: any) {
-      alert(err.message || 'Failed to delete user');
+      alert(err.message || 'Could not delete the user');
     }
   };
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="User Accounts Management"
-        description="Manage system access, assign roles, and administer security policies (ADMIN only)."
+        title="User Accounts"
+        description="Add users, choose what they can do and manage their access (Admin only)."
         actions={
           <button
             onClick={() => setIsCreateModalOpen(true)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-xs font-medium text-white transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
-            Create User Account
+            Add User
           </button>
         }
       />
 
       {/* Users Table */}
-      <div className="bg-white rounded-md border border-gray-200 overflow-hidden shadow-xs">
+      <div className="bg-white rounded-md border border-gray-200 shadow-xs overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 font-medium">
             <tr>
               <th className="py-3 px-4">Name</th>
               <th className="py-3 px-4">Email</th>
               <th className="py-3 px-4">Role</th>
-              <th className="py-3 px-4">Assigned Department</th>
+              <th className="py-3 px-4">Department</th>
               <th className="py-3 px-4">Status</th>
               <th className="py-3 px-4 text-right">Actions</th>
             </tr>
@@ -188,9 +188,9 @@ export default function AdminUsersPage() {
 
       {/* MODAL: Create User */}
       {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white rounded-md border border-gray-200 shadow-sm p-6">
-            <h3 className="text-base font-semibold text-gray-900">Create New User</h3>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-gray-900/40 backdrop-blur-xs">
+          <div className="w-full max-w-md max-h-[92vh] overflow-y-auto bg-white rounded-t-2xl sm:rounded-md border border-gray-200 shadow-sm p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+            <h3 className="text-base font-semibold text-gray-900">Add New User</h3>
             {error && (
               <div className="mt-3 p-2.5 rounded bg-rose-50 text-xs text-rose-700 border border-rose-200">
                 {error}
@@ -219,29 +219,29 @@ export default function AdminUsersPage() {
                 />
               </div>
               <div>
-                <label className="block text-gray-700 font-medium mb-1">Role *</label>
+                <label className="block text-gray-700 font-medium mb-1">Access Level *</label>
                 <select
                   value={role}
                   onChange={(e) => setRole(e.target.value as any)}
                   className="w-full px-3 py-1.5 rounded border border-gray-300 bg-white"
                 >
-                  <option value="ADMIN">ADMIN</option>
-                  <option value="HR">HR</option>
-                  <option value="MANAGER">MANAGER (Scoped to Department)</option>
-                  <option value="VIEWER">VIEWER (Read-Only)</option>
+                  <option value="ADMIN">Admin (full access)</option>
+                  <option value="HR">HR (manage employees)</option>
+                  <option value="MANAGER">Manager (own department only)</option>
+                  <option value="VIEWER">Viewer (view only)</option>
                 </select>
               </div>
               <div>
                 <label className="block text-gray-700 font-medium mb-1">
-                  Department (Required for MANAGER)
+                  Department (needed for Manager)
                 </label>
                 <select
                   value={departmentId}
                   onChange={(e) => setDepartmentId(e.target.value)}
                   className="w-full px-3 py-1.5 rounded border border-gray-300 bg-white"
                 >
-                  <option value="">None / Unassigned</option>
-                  {departments.map((d) => (
+                  <option value="">None</option>
+                  {departments.filter((d) => d.isActive !== false).map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.name}
                     </option>
@@ -250,7 +250,7 @@ export default function AdminUsersPage() {
               </div>
               <div>
                 <label className="block text-gray-700 font-medium mb-1">
-                  Initial Password (min 10 chars)
+                  First Password (at least 10 characters)
                 </label>
                 <input
                   type="password"
@@ -273,7 +273,7 @@ export default function AdminUsersPage() {
                   type="submit"
                   className="px-3.5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-medium"
                 >
-                  Create User
+                  Add User
                 </button>
               </div>
             </form>
@@ -283,10 +283,10 @@ export default function AdminUsersPage() {
 
       {/* MODAL: Reset Password */}
       {isResetModalOpen && selectedUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white rounded-md border border-gray-200 shadow-sm p-6">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-gray-900/40 backdrop-blur-xs">
+          <div className="w-full max-w-md max-h-[92vh] overflow-y-auto bg-white rounded-t-2xl sm:rounded-md border border-gray-200 shadow-sm p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
             <h3 className="text-base font-semibold text-gray-900">
-              Reset Password for {selectedUser.name}
+              Set a new password for {selectedUser.name}
             </h3>
             {error && (
               <div className="mt-3 p-2.5 rounded bg-rose-50 text-xs text-rose-700 border border-rose-200">
@@ -296,7 +296,7 @@ export default function AdminUsersPage() {
             <form onSubmit={handleResetPassword} className="mt-4 space-y-3 text-xs">
               <div>
                 <label className="block text-gray-700 font-medium mb-1">
-                  New Password (min 10 chars) *
+                  New Password (at least 10 characters) *
                 </label>
                 <input
                   type="password"
@@ -320,7 +320,7 @@ export default function AdminUsersPage() {
                   type="submit"
                   className="px-3.5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-medium"
                 >
-                  Set New Password
+                  Save New Password
                 </button>
               </div>
             </form>
@@ -331,8 +331,8 @@ export default function AdminUsersPage() {
       {/* Confirm User Deletion Dialog */}
       <ConfirmDialog
         isOpen={Boolean(userToDelete)}
-        title="Delete User Account"
-        description={`Are you sure you want to permanently delete the user account for ${userToDelete?.name} (${userToDelete?.email})? All active sessions and tokens for this user will be revoked immediately.`}
+        title="Delete user account"
+        description={`Delete the account for ${userToDelete?.name} (${userToDelete?.email})? They will be signed out right away and this cannot be undone.`}
         confirmLabel="Yes, Delete User"
         isDestructive
         onConfirm={handleDeleteUser}

@@ -18,6 +18,7 @@ import { DateText } from '@/components/ui/date-text';
 import { MoneyText } from '@/components/ui/money-text';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useAuth } from '@/context/auth-context';
+import { friendlyLabel } from '@/lib/labels';
 import { formatDurationDays } from '@/lib/utils';
 import {
   Search,
@@ -89,7 +90,9 @@ export default function SeparationsListPage() {
     setEditResignationDate(sep.resignationDate ? sep.resignationDate.slice(0, 10) : '');
     setEditLastWorkingDate(sep.lastWorkingDate ? sep.lastWorkingDate.slice(0, 10) : '');
     setEditSeparationType((sep.separationType as SeparationType) || 'RESIGNATION');
-    setEditReasonCategoryId(sep.reasonCategoryId || (reasonCategories[0]?.id ?? ''));
+    setEditReasonCategoryId(
+      sep.reasonCategoryId || (reasonCategories.find((rc) => rc.isActive !== false)?.id ?? ''),
+    );
     setEditClearanceStatus(sep.clearanceStatus || 'PENDING');
     setEditSettlementAmount(sep.finalSettlementAmount ? String(sep.finalSettlementAmount) : '');
   };
@@ -116,7 +119,7 @@ export default function SeparationsListPage() {
       queryClient.invalidateQueries({ queryKey: ['separations'] });
       setEditingRowId(null);
     } catch (err: any) {
-      alert(err.message || 'Failed to update separation record');
+      alert(err.message || 'Could not update this exit record');
     } finally {
       setIsSaving(false);
     }
@@ -125,8 +128,8 @@ export default function SeparationsListPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Employee Separations"
-        description="Records of employee exits, notice periods served, and reason analytics."
+        title="Employee Exits"
+        description="Records of employees who left, notice served and why they left."
         actions={
           <div className="flex items-center gap-2">
             {hasRole('ADMIN') && (
@@ -160,7 +163,7 @@ export default function SeparationsListPage() {
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-rose-600 hover:bg-rose-700 text-xs font-medium text-white transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
-                Record Separation
+                Add Exit
               </Link>
             )}
           </div>
@@ -208,7 +211,7 @@ export default function SeparationsListPage() {
             }}
             className="text-xs bg-white border border-gray-300 rounded-md px-2.5 py-1.5 text-gray-700 focus:outline-none focus:ring-1 focus:ring-indigo-600 truncate"
           >
-            <option value="">All Reason Categories</option>
+            <option value="">All Exit Reasons</option>
             {reasonCategories.map((rc) => (
               <option key={rc.id} value={rc.id}>
                 {rc.name}
@@ -224,12 +227,12 @@ export default function SeparationsListPage() {
             }}
             className="text-xs bg-white border border-gray-300 rounded-md px-2.5 py-1.5 text-gray-700 focus:outline-none focus:ring-1 focus:ring-indigo-600"
           >
-            <option value="">All Types</option>
-            <option value="RESIGNATION">RESIGNATION</option>
-            <option value="TERMINATION">TERMINATION</option>
-            <option value="CONTRACT_END">CONTRACT_END</option>
-            <option value="RETIREMENT">RETIREMENT</option>
-            <option value="ABSCONDING">ABSCONDING</option>
+            <option value="">All Exit Types</option>
+            <option value="RESIGNATION">Resigned</option>
+            <option value="TERMINATION">Terminated</option>
+            <option value="CONTRACT_END">Contract ended</option>
+            <option value="RETIREMENT">Retired</option>
+            <option value="ABSCONDING">Left without notice</option>
           </select>
         </div>
       </div>
@@ -245,12 +248,12 @@ export default function SeparationsListPage() {
                 </th>
                 <th className="py-3 px-4">Employee</th>
                 <th className="py-3 px-4">Resignation Date</th>
-                <th className="py-3 px-4">Last Working Date</th>
-                <th className="py-3 px-4">Notice Days</th>
-                <th className="py-3 px-4">Service Days</th>
-                <th className="py-3 px-4">Type & Reason</th>
-                <th className="py-3 px-4">Clearance</th>
-                {!isRestricted && <th className="py-3 px-4">Settlement</th>}
+                <th className="py-3 px-4">Last Working Day</th>
+                <th className="py-3 px-4">Notice (days)</th>
+                <th className="py-3 px-4">Time Worked (days)</th>
+                <th className="py-3 px-4">Exit Type & Reason</th>
+                <th className="py-3 px-4">Handover</th>
+                {!isRestricted && <th className="py-3 px-4">Final Pay</th>}
                 <th className="py-3 px-4 text-right">Action</th>
               </tr>
             </thead>
@@ -285,7 +288,7 @@ export default function SeparationsListPage() {
                           value={editLastWorkingDate}
                           onChange={(e) => setEditLastWorkingDate(e.target.value)}
                           className="w-full text-[11px] px-1.5 py-1 border border-rose-300 rounded bg-rose-50/40 text-rose-900 font-medium"
-                          title="Last Working Date / Exit Date"
+                          title="Last Working Day / Exit Date"
                         />
                       </td>
                       <td className="py-2.5 px-4 text-gray-500 italic">
@@ -300,20 +303,24 @@ export default function SeparationsListPage() {
                           onChange={(e) => setEditSeparationType(e.target.value as any)}
                           className="w-full text-[11px] px-1.5 py-0.5 border border-gray-300 rounded bg-white font-medium"
                         >
-                          <option value="RESIGNATION">RESIGNATION</option>
-                          <option value="TERMINATION">TERMINATION</option>
-                          <option value="CONTRACT_END">CONTRACT_END</option>
-                          <option value="RETIREMENT">RETIREMENT</option>
-                          <option value="ABSCONDING">ABSCONDING</option>
+                          <option value="RESIGNATION">Resigned</option>
+                          <option value="TERMINATION">Terminated</option>
+                          <option value="CONTRACT_END">Contract ended</option>
+                          <option value="RETIREMENT">Retired</option>
+                          <option value="ABSCONDING">Left without notice</option>
                         </select>
                         <select
                           value={editReasonCategoryId}
                           onChange={(e) => setEditReasonCategoryId(e.target.value)}
                           className="w-full text-[11px] px-1.5 py-0.5 border border-gray-300 rounded bg-white text-gray-700"
                         >
-                          {reasonCategories.map((rc) => (
-                            <option key={rc.id} value={rc.id}>{rc.name}</option>
-                          ))}
+                          {reasonCategories
+                            .filter(
+                              (rc) => rc.isActive !== false || rc.id === sep.reasonCategoryId,
+                            )
+                            .map((rc) => (
+                              <option key={rc.id} value={rc.id}>{rc.name}</option>
+                            ))}
                         </select>
                       </td>
                       <td className="py-2 px-3">
@@ -322,9 +329,9 @@ export default function SeparationsListPage() {
                           onChange={(e) => setEditClearanceStatus(e.target.value as any)}
                           className="w-full text-[11px] px-1.5 py-0.5 border border-gray-300 rounded bg-white"
                         >
-                          <option value="PENDING">PENDING</option>
-                          <option value="IN_PROGRESS">IN_PROGRESS</option>
-                          <option value="DONE">DONE</option>
+                          <option value="PENDING">Pending</option>
+                          <option value="IN_PROGRESS">In progress</option>
+                          <option value="DONE">Done</option>
                         </select>
                       </td>
                       {!isRestricted && (
@@ -409,7 +416,7 @@ export default function SeparationsListPage() {
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-medium text-gray-800">{sep.reasonCategory?.name}</div>
-                      <div className="text-[11px] text-gray-400">{sep.separationType}</div>
+                      <div className="text-[11px] text-gray-400">{friendlyLabel(sep.separationType)}</div>
                     </td>
                     <td className="py-3 px-4">
                       <StatusBadge status={sep.clearanceStatus} />
@@ -445,8 +452,8 @@ export default function SeparationsListPage() {
                 <tr>
                   <td colSpan={isRestricted ? 8 : 9} className="py-12">
                     <EmptyState
-                      title="No separation records"
-                      description="No employee resignations match the selected filter criteria."
+                      title="No exit records"
+                      description="No exits match the selected filters."
                     />
                   </td>
                 </tr>
