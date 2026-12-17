@@ -7,11 +7,22 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
+  MaxLength,
   ValidateIf,
 } from 'class-validator';
 import { EmploymentType } from '../../../common/enums';
 
 export class CreateEmployeeDto {
+  // Employee ID (employeeCode). Optional on create: left blank, one is generated (EMP-0001).
+  @IsString()
+  @IsOptional()
+  @MaxLength(30)
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9\-\/_.]*$/, {
+    message: "Employee ID may contain only letters, numbers and - / _ .",
+  })
+  employeeCode?: string;
+
   @IsString()
   @IsNotEmpty()
   fullName!: string;
@@ -106,6 +117,15 @@ export class CreateEmployeeDto {
 }
 
 export class UpdateEmployeeDto {
+  // Employee ID (employeeCode). Editable; must stay unique.
+  @IsString()
+  @IsOptional()
+  @MaxLength(30)
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9\-\/_.]*$/, {
+    message: "Employee ID may contain only letters, numbers and - / _ .",
+  })
+  employeeCode?: string;
+
   @IsString()
   @IsOptional()
   fullName?: string;

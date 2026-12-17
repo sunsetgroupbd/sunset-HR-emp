@@ -532,7 +532,7 @@ export default function ReportsPage() {
               <thead>
                 <tr>
                   <th className="py-2 px-3 text-center text-gray-500 print-nowrap">SL</th>
-                  <th className="py-2 px-3 print-nowrap">Code</th>
+                  <th className="py-2 px-3 print-nowrap">Emp ID</th>
                   <th className="py-2 px-3">Full Name</th>
                   <th className="py-2 px-3">Department</th>
                   <th className="py-2 px-3">Job Title</th>
@@ -728,7 +728,7 @@ export default function ReportsPage() {
               <thead>
                 <tr>
                   <th className="py-2 px-3 w-12 text-center text-gray-500">SL</th>
-                  <th className="py-2 px-3">Emp Code</th>
+                  <th className="py-2 px-3">Emp ID</th>
                   <th className="py-2 px-3">Employee Name</th>
                   <th className="py-2 px-3">Department</th>
                   <th className="py-2 px-3">Exit Type</th>

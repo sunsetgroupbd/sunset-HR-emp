@@ -26,7 +26,7 @@ import {
   UserPlus,
   UserMinus,
   TrendingDown,
-  DollarSign,
+  Banknote,
   Calendar,
   AlertTriangle,
 } from 'lucide-react';
@@ -174,7 +174,7 @@ export default function DashboardPage() {
           <KpiCard
             label="Monthly Payroll"
             value={<MoneyText amount={summary.monthlyPayroll} />}
-            icon={<DollarSign className="w-4 h-4 text-emerald-600" />}
+            icon={<Banknote className="w-4 h-4 text-emerald-600" />}
             className="col-span-2 sm:col-span-1"
           />
         )}

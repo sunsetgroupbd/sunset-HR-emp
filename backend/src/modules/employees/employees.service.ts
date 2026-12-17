@@ -161,6 +161,15 @@ export class EmployeesService {
       throw new BadRequestException('salary must be a positive number');
     }
 
+    // A manually entered Employee ID must be unique
+    const manualCode = dto.employeeCode?.trim() || null;
+    if (manualCode) {
+      const codeExists = await this.prisma.employee.findUnique({ where: { employeeCode: manualCode } });
+      if (codeExists) {
+        throw new ConflictException(`Employee ID '${manualCode}' is already used by ${codeExists.fullName}`);
+      }
+    }
+
     // Check unique email and nid
     const emailExists = await this.prisma.employee.findFirst({
       where: { email: dto.email.trim().toLowerCase() },
@@ -199,7 +208,14 @@ export class EmployeesService {
 
     // Transaction for atomic employee + salaryHistory + audit
     return this.prisma.$transaction(async (tx) => {
-      const employeeCode = await this.employeeCodeService.getNextCode(tx);
+      let employeeCode: string;
+      if (manualCode) {
+        employeeCode = manualCode;
+        // Keep the auto sequence ahead of a manually entered EMP-#### code
+        await this.employeeCodeService.syncSequenceWithCode(manualCode, tx);
+      } else {
+        employeeCode = await this.employeeCodeService.getNextCode(tx);
+      }
 
       const employee = await tx.employee.create({
         data: {
@@ -271,6 +287,18 @@ export class EmployeesService {
       throw new NotFoundException(`Employee not found`);
     }
 
+    // Employee ID change: must be non-empty and not used by another employee
+    const newCode = dto.employeeCode !== undefined ? dto.employeeCode.trim() : undefined;
+    if (newCode !== undefined && newCode !== existing.employeeCode) {
+      if (!newCode) {
+        throw new BadRequestException('Employee ID cannot be empty');
+      }
+      const codeExists = await this.prisma.employee.findUnique({ where: { employeeCode: newCode } });
+      if (codeExists && codeExists.id !== id) {
+        throw new ConflictException(`Employee ID '${newCode}' is already used by ${codeExists.fullName}`);
+      }
+    }
+
     // Check unique email and nid if updated
     if (dto.email && dto.email.trim().toLowerCase() !== existing.email) {
       const emailExists = await this.prisma.employee.findFirst({
@@ -311,6 +339,7 @@ export class EmployeesService {
       const updated = await tx.employee.update({
         where: { id },
         data: {
+          ...(newCode && newCode !== existing.employeeCode && { employeeCode: newCode }),
           ...(dto.fullName !== undefined && { fullName: dto.fullName.trim() }),
           ...(dto.phone !== undefined && { phone: dto.phone.trim() }),
           ...(dto.email !== undefined && { email: dto.email.trim().toLowerCase() }),

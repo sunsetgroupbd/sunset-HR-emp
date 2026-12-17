@@ -12,6 +12,12 @@ import { useAuth } from '@/context/auth-context';
 
 const employeeSchema = z
   .object({
+    employeeCode: z
+      .string()
+      .trim()
+      .max(30, "Employee ID can be at most 30 characters")
+      .regex(/^([A-Za-z0-9][A-Za-z0-9\-\/_.]*)?$/, "Use only letters, numbers and - / _ .")
+      .optional(),
     fullName: z.string().min(2, 'Full name must be at least 2 characters'),
     phone: z.string().min(6, 'Valid phone number required'),
     email: z.string().email('Valid email address required'),
@@ -87,6 +93,7 @@ export function EmployeeForm({ initialData, isEdit = false }: EmployeeFormProps)
   } = useForm<EmployeeFormData>({
     resolver: zodResolver(employeeSchema),
     defaultValues: {
+      employeeCode: initialData?.employeeCode || '',
       fullName: initialData?.fullName || '',
       phone: initialData?.phone || '',
       email: initialData?.email || '',
@@ -133,6 +140,11 @@ export function EmployeeForm({ initialData, isEdit = false }: EmployeeFormProps)
       if (!data.recruitmentDate) payload.recruitmentDate = null;
 
       if (isEdit && initialData) {
+        // An existing employee always keeps an ID; blank is not allowed when editing
+        if (!payload.employeeCode) {
+          setError("employeeCode", { message: "Employee ID is required" });
+          return;
+        }
         await apiFetch(`/employees/${initialData.id}`, {
           method: 'PATCH',
           body: JSON.stringify(payload),
@@ -150,7 +162,10 @@ export function EmployeeForm({ initialData, isEdit = false }: EmployeeFormProps)
         router.push(`/employees/${created.id}`);
       }
     } catch (err: any) {
-      if (err instanceof ApiError && err.errors) {
+      if (err instanceof ApiError && /Employee ID/i.test(err.message || "")) {
+        // e.g. duplicate ID: show it under the Employee ID field
+        setError("employeeCode", { message: err.message });
+      } else if (err instanceof ApiError && err.errors) {
         err.errors.forEach((e) => {
           if (e.field) {
             setError(e.field as any, { message: e.message });
@@ -170,6 +185,27 @@ export function EmployeeForm({ initialData, isEdit = false }: EmployeeFormProps)
           Personal Information
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-medium text-gray-700 mb-1">
+              Employee ID {isEdit ? "*" : ""}
+            </label>
+            <input
+              {...register("employeeCode")}
+              autoComplete="off"
+              placeholder={isEdit ? "e.g. 20260120" : "e.g. 20260120 (leave blank to auto-generate)"}
+              className="w-full sm:w-1/2 h-11 px-3 text-base sm:text-sm font-mono rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
+            />
+            {errors.employeeCode ? (
+              <p className="mt-1 text-xs text-rose-600">{errors.employeeCode.message}</p>
+            ) : (
+              !isEdit && (
+                <p className="mt-1 text-xs text-gray-500">
+                  Leave blank to auto-generate one (EMP-0001, EMP-0002, ...).
+                </p>
+              )
+            )}
+          </div>
+
           <div>
             <label className="block text-xs font-medium text-gray-700 mb-1">
               Full Name *

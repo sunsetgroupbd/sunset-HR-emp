@@ -275,7 +275,7 @@ export default function EmployeeProfilePage() {
                 <dd className="font-medium text-gray-900 mt-0.5">{employee.fullName}</dd>
               </div>
               <div>
-                <dt className="text-gray-400">Employee Code</dt>
+                <dt className="text-gray-400">Employee ID</dt>
                 <dd className="font-mono font-medium text-gray-900 mt-0.5">{employee.employeeCode}</dd>
               </div>
               <div>

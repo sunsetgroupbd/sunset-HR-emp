@@ -41,7 +41,7 @@ export class ExportsService {
     const sheet = workbook.addWorksheet('Employees');
 
     const columns: Partial<ExcelJS.Column>[] = [
-      { header: 'Employee Code', key: 'employeeCode', width: 16 },
+      { header: 'Employee ID', key: 'employeeCode', width: 16 },
       { header: 'Full Name', key: 'fullName', width: 25 },
       { header: 'Email', key: 'email', width: 25 },
       { header: 'Phone', key: 'phone', width: 18 },
@@ -126,7 +126,7 @@ export class ExportsService {
     const sheet = workbook.addWorksheet('Separations');
 
     const columns: Partial<ExcelJS.Column>[] = [
-      { header: 'Employee Code', key: 'employeeCode', width: 16 },
+      { header: 'Employee ID', key: 'employeeCode', width: 16 },
       { header: 'Full Name', key: 'fullName', width: 25 },
       { header: 'Department', key: 'department', width: 20 },
       { header: 'Designation', key: 'designation', width: 22 },
