@@ -35,7 +35,7 @@ export class ImportsService {
     if (type === 'employees') {
       const sheet = workbook.addWorksheet('Employees');
       sheet.columns = [
-        { header: 'Employee Code', key: 'employeeCode', width: 15 },
+        { header: 'Employee ID', key: 'employeeCode', width: 15 },
         { header: 'Full Name', key: 'fullName', width: 25 },
         { header: 'Phone', key: 'phone', width: 18 },
         { header: 'Email', key: 'email', width: 25 },
@@ -76,7 +76,7 @@ export class ImportsService {
     } else if (type === 'separations') {
       const sheet = workbook.addWorksheet('Separations');
       sheet.columns = [
-        { header: 'Employee Code', key: 'employeeCode', width: 15 },
+        { header: 'Employee ID', key: 'employeeCode', width: 15 },
         { header: 'Resignation Date', key: 'resignationDate', width: 18 },
         { header: 'Last Working Date', key: 'lastWorkingDate', width: 18 },
         { header: 'Separation Type', key: 'separationType', width: 18 },
@@ -413,7 +413,7 @@ export class ImportsService {
       }
     } else if (type.toLowerCase() === 'separations') {
       const code = getVal(['code', 'employeeid', 'employeecode']);
-      if (!code) errors.push({ row: rowNumber, column: 'Employee Code', message: 'Employee Code is required' });
+      if (!code) errors.push({ row: rowNumber, column: 'Employee ID', message: 'Employee ID is required' });
 
       const resign = getVal(['resignation', 'resignationdate', 'exitdate']);
       const resignDate = parseDateOnly(resign);
@@ -633,7 +633,7 @@ export class ImportsService {
     });
 
     if (!employee) {
-      throw new Error(`Employee with code '${employeeCode}' not found`);
+      throw new Error(`Employee with ID '${employeeCode}' not found`);
     }
 
     const reasonCategoryName = getVal('reason').toLowerCase();

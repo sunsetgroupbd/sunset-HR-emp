@@ -182,7 +182,7 @@ export default function SeparationsListPage() {
                 setQ(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search code, name, detail..."
+              placeholder="Search Employee ID, name, detail..."
               className="w-full pl-9 pr-3 py-1.5 text-xs rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
             />
           </div>

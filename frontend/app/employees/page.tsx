@@ -209,7 +209,7 @@ export default function EmployeesListPage() {
                 setQ(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search by code, name, phone, email or national ID..."
+              placeholder="Search by Employee ID, name, phone, email or national ID..."
               className="w-full pl-9 pr-3 py-1.5 text-xs rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-600 bg-white"
             />
           </div>
@@ -277,7 +277,7 @@ export default function EmployeesListPage() {
                   onClick={() => handleSort('employeeCode')}
                   className="py-3 px-4 cursor-pointer hover:text-gray-900 select-none"
                 >
-                  Code
+                  Employee ID
                 </th>
                 <th
                   onClick={() => handleSort('fullName')}
